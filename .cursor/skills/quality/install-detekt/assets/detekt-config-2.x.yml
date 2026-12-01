@@ -1,0 +1,265 @@
+# =============================================================================
+# Detekt master config (detekt 2.x track) - Android AI Quality Harness
+# =============================================================================
+# Use THIS file when the consuming project runs detekt 2.x (plugin id `dev.detekt`,
+# group `dev.detekt`). For detekt 1.x use `detekt-config.yml` instead.
+#
+# Schema differences vs 1.x (detected from a real 2.x project):
+#   - NO `build:`/`maxIssues` block. In 2.x, build failure is controlled by the Gradle
+#     extension (`ignoreFailures`) and rule `severity`, not the YAML. Start legacy modules
+#     with `detekt { ignoreFailures = true }` (report-only) and ratchet up.
+#   - `UnusedPrivateMember` was split - use `UnusedPrivateFunction` (+ `UnusedPrivateProperty`).
+#   - Plugin id/group is `dev.detekt` (not `io.gitlab.arturbosch.detekt`).
+#
+# COMPOSE: the `Compose:` ruleset (bottom of this file) requires compose-rules on the detektPlugins
+# classpath: `io.nlopez.compose.rules:detekt:<0.5.x>`. For detekt 2.x use **0.5.6+** (0.5.6 added
+# 2.0.0-alpha.2 support); validated here with 0.5.7. Remove the `Compose:` block if that plugin is
+# not on the classpath, otherwise `config.validation` fails on the unknown ruleset.
+#
+# FORMATTING: this harness keeps ktlint separate (.editorconfig). Many 2.x projects instead
+# fold ktlint into detekt via `dev.detekt:detekt-rules-ktlint-wrapper` (a `ktlint:` ruleset).
+# Pick one engine for formatting; do not run both.
+#
+# Validated: parses + runs against a real detekt 2.0.0-alpha build (Kotlin 2.3.x / Gradle 9.4).
+# Verify keys with `./gradlew detekt` for YOUR installed 2.x version.
+# Reference: https://detekt.dev
+# =============================================================================
+
+config:
+  validation: true
+  warningsAsErrors: false
+  checkExhaustiveness: false
+
+processors:
+  active: true
+
+console-reports:
+  active: true
+
+# -----------------------------------------------------------------------------
+# Complexity - keep methods/classes small and readable
+# -----------------------------------------------------------------------------
+# NOTE (detekt 2.x): complexity thresholds were renamed from 1.x - `threshold` ->
+# `allowedComplexity`/`allowedLines`/`allowedConditions`/`allowedDepth`; LongParameterList uses
+# `allowedFunctionParameters`/`allowedConstructorParameters`; TooManyFunctions uses `allowedFunctionsPer*`.
+complexity:
+  active: true
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 15
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 15
+    ignoreSingleWhenExpression: true
+    ignoreSimpleWhenEntries: true
+  LongMethod:
+    active: true
+    allowedLines: 60
+  LongParameterList:
+    active: true
+    allowedFunctionParameters: 6
+    allowedConstructorParameters: 7
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 4
+  TooManyFunctions:
+    active: true
+    allowedFunctionsPerFile: 20
+    allowedFunctionsPerClass: 20
+    allowedFunctionsPerInterface: 20
+    ignoreOverridden: true
+    ignoreDeprecated: true
+    ignoreAnnotatedFunctions: ['Preview', 'PreviewLightDark', 'PreviewScreenSizes', 'PreviewFontScale', 'PreviewDynamicColors']
+  ComplexCondition:
+    active: true
+    allowedConditions: 4
+  LargeClass:
+    active: true
+    allowedLines: 600
+
+# -----------------------------------------------------------------------------
+# Code smells & potential bugs
+# -----------------------------------------------------------------------------
+potential-bugs:
+  active: true
+  UnsafeCallOnNullableType:
+    active: true
+  UnsafeCast:
+    active: true
+  CastToNullableType:
+    active: true
+  ImplicitDefaultLocale:
+    active: true
+  LateinitUsage:
+    active: true
+    ignoreOnClassesPattern: '.*Test.*'
+    ignoreAnnotated: ['Inject']
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: true
+  SwallowedException:
+    active: true
+  ThrowingExceptionsWithoutMessageOrCause:
+    active: true
+
+style:
+  active: true
+  MagicNumber:
+    active: true
+    ignoreNumbers: ['-1', '0', '1', '2']
+    ignoreHashCodeFunction: true
+    ignoreEnums: true
+    ignoreAnnotation: true
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  ForbiddenComment:
+    active: true
+    comments:
+      - reason: 'Resolve or ticket before merge'
+        value: 'TODO:'
+      - reason: 'Resolve or ticket before merge'
+        value: 'FIXME:'
+  # Formatting is owned by ktlint. If this project folds ktlint into detekt via the
+  # ktlint-wrapper ruleset, move formatting concerns there instead.
+  MaxLineLength:
+    active: false
+  NewLineAtEndOfFile:
+    active: false
+  ReturnCount:
+    active: true
+    max: 3
+    excludeGuardClauses: true
+  # detekt 2.x: UnusedPrivateMember was split into UnusedPrivateFunction (+ UnusedPrivateProperty).
+  UnusedPrivateFunction:
+    active: true
+    ignoreAnnotated: ['Preview', 'PreviewLightDark', 'PreviewScreenSizes', 'PreviewFontScale', 'PreviewDynamicColors']
+  UnusedPrivateProperty:
+    active: true
+  UnnecessaryLet:
+    active: true
+  WildcardImport:
+    active: true
+    excludeImports: ['java.util.*']
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - reason: 'Use a logger, not stdout'
+        value: 'kotlin.io.println'
+      - reason: 'Use a logger, not stdout'
+        value: 'kotlin.io.print'
+
+naming:
+  active: true
+  ClassNaming:
+    active: true
+    classPattern: '[A-Z][A-Za-z0-9]*'
+  FunctionNaming:
+    active: true
+    functionPattern: '[a-z][A-Za-z0-9]*'
+    excludeClassPattern: '$^'
+    ignoreAnnotated: ['Composable']
+  VariableNaming:
+    active: true
+    variablePattern: '[a-z][A-Za-z0-9]*'
+  TopLevelPropertyNaming:
+    active: true
+    constantPattern: '[A-Z][A-Za-z0-9]*'
+  PackageNaming:
+    active: true
+    packagePattern: '[a-z]+(\.[a-z][A-Za-z0-9]*)*'
+
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+  SuspendFunWithFlowReturnType:
+    active: true
+  InjectDispatcher:
+    active: true
+
+comments:
+  active: true
+  AbsentOrWrongFileLicense:
+    active: false
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
+
+# -----------------------------------------------------------------------------
+# Jetpack Compose - requires io.nlopez.compose.rules:detekt on the classpath.
+# detekt 2.x: use compose-rules 0.5.6+ (validated with 0.5.7 on detekt 2.0.0-alpha.2).
+# https://mrmans0n.github.io/compose-rules/
+# -----------------------------------------------------------------------------
+Compose:
+  active: true
+  ComposableAnnotationNaming:
+    active: true
+  ComposableNaming:
+    active: true
+  ComposableParamOrder:
+    active: true
+  CompositionLocalAllowlist:
+    active: true
+  CompositionLocalNaming:
+    active: true
+  ContentEmitterReturningValues:
+    active: true
+  ContentTrailingLambda:
+    active: true
+  ContentSlotReused:
+    active: true
+  DefaultsVisibility:
+    active: true
+  LambdaParameterEventTrailing:
+    active: true
+  LambdaParameterInRestartableEffect:
+    active: true
+  Material2:
+    active: false # opt-in: enable to forbid Material 2 APIs (during/after an M3 migration)
+  ModifierClickableOrder:
+    active: true
+  ModifierComposed:
+    active: true
+  ModifierMissing:
+    active: true
+  ModifierNaming:
+    active: true
+  ModifierNotUsedAtRoot:
+    active: true
+  ModifierReused:
+    active: true
+  ModifierWithoutDefault:
+    active: true
+  MultipleEmitters:
+    active: true
+  MutableParams:
+    active: true
+  MutableStateAutoboxing:
+    active: true
+  MutableStateParam:
+    active: true
+  ParameterNaming:
+    active: true
+  PreviewAnnotationNaming:
+    active: true
+  PreviewNaming:
+    active: false # opt-in: enforce a Preview naming strategy
+  PreviewPublic:
+    active: true
+  RememberContentMissing:
+    active: true
+  RememberMissing:
+    active: true
+  UnstableCollections:
+    active: false # opt-in: enable only if Compose strong skipping is disabled
+  ViewModelForwarding:
+    active: true
+  ViewModelInjection:
+    active: true

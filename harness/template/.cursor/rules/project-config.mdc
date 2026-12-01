@@ -1,0 +1,117 @@
+---
+description: >-
+  Project-specific configuration for this repository: KMP modules, targets, source
+  sets, test stack, and source-app paths for migrations. Read by the test-generator
+  and migration skills. Owned by the project; the harness installer never overwrites it.
+alwaysApply: false
+---
+
+# Project config
+
+This file belongs to the project. The harness installer creates it once and never overwrites it. Fill every
+`{{PLACEHOLDER}}`. A key set to `auto` tells the skill that reads it to detect the value from the repository.
+Use repo-relative paths only; never commit machine-specific absolute paths such as `/Users/<name>/...`.
+
+## Project shape
+
+mode: "{{MODE}}"                       # greenfield | migration
+source_platforms: "{{SOURCE_PLATFORMS}}" # none | ios | android | ios+android
+targets: "{{TARGETS}}"                 # e.g. android, ios
+shared_module_dir: "{{SHARED_MODULE_DIR}}"   # e.g. shared
+compose_app_dir: "{{COMPOSE_APP_DIR}}"       # e.g. composeApp
+android_host_dir: "{{ANDROID_HOST_DIR}}"     # e.g. androidApp, or the composeApp android target
+ios_host_dir: "{{IOS_HOST_DIR}}"             # e.g. iosApp, or the existing Xcode project folder
+
+## Source app (migration mode only)
+
+ios_source_dir: "{{IOS_SOURCE_DIR_OPTIONAL}}"         # e.g. app
+ios_xcodeproj: "{{IOS_XCODEPROJ_OPTIONAL}}"           # e.g. app/MyApp.xcodeproj
+ios_scheme: "{{IOS_SCHEME_OPTIONAL}}"                 # e.g. MyApp
+ios_tests_dir: "{{IOS_TESTS_DIR_OPTIONAL}}"           # e.g. app/MyAppTests
+android_source_dir: "{{ANDROID_SOURCE_DIR_OPTIONAL}}" # e.g. legacy-android/app
+
+## Test-generator keys
+
+Used by `kmp-repository-test-generator`, `kmp-api-test-generator` and `kmp-viewmodel-test-generator`. Their
+shared conventions are in `testing-coverage.mdc`.
+
+### Shared
+
+project_root: "{{PROJECT_ROOT}}"
+kmp_module_dir: "{{KMP_MODULE_DIR}}"
+common_main_dir: "{{COMMON_MAIN_DIR}}"
+common_tests_dir: "{{COMMON_TESTS_DIR}}"
+test_framework: "{{TEST_FRAMEWORK}}"
+test_doubles_strategy: "{{TEST_DOUBLES_STRATEGY}}"
+coroutines_test_lib: "{{COROUTINES_TEST_LIB}}"
+flow_test_lib: "{{FLOW_TEST_LIB}}"
+
+### Repository tests
+
+repository_dir: "{{REPOSITORY_DIR}}"
+
+### Network/API tests
+
+network_dir: "{{NETWORK_DIR}}"
+transport_type: "{{TRANSPORT_TYPE}}"
+client_library: "{{CLIENT_LIBRARY}}"
+serialization_lib: "{{SERIALIZATION_LIB}}"
+http_mock_strategy: "{{HTTP_MOCK_STRATEGY}}"
+
+### ViewModel tests
+
+viewmodel_dir: "{{VIEWMODEL_DIR}}"
+ui_state_holder: "{{UI_STATE_HOLDER}}"
+one_off_event_mechanism: "{{ONE_OFF_EVENT_MECHANISM}}"
+turbine: "{{TURBINE}}"
+
+### Optional
+
+# Set when the Gradle module path differs from kmp_module_dir. Example: ":core:network"
+gradle_module_path: "{{GRADLE_MODULE_PATH_OPTIONAL}}"
+
+# Set when test doubles are JVM-only (e.g. mockk). Example: shared/src/jvmTest/kotlin
+jvm_tests_dir: "{{JVM_TESTS_DIR_OPTIONAL}}"
+
+# Existing Main-dispatcher rule for jvmTest, or "auto" to detect.
+main_dispatcher_rule: "{{MAIN_DISPATCHER_RULE_OPTIONAL}}"
+
+### Instrumented tests
+
+Used by `android-instrumented-test-generator` for the `androidTest` source set. These keys apply only to that
+skill; examples are in the skill's Configuration section.
+
+android_module_dir: "{{ANDROID_MODULE_DIR}}"
+main_dir: "{{MAIN_DIR}}"
+instrumented_tests_dir: "{{INSTRUMENTED_TESTS_DIR}}"
+ui_test_framework: "{{UI_TEST_FRAMEWORK}}"
+test_framework: "{{ANDROID_TEST_FRAMEWORK}}"
+test_doubles_strategy: "{{ANDROID_TEST_DOUBLES_STRATEGY}}"
+coroutines_test_lib: "{{ANDROID_COROUTINES_TEST_LIB}}"
+compose_test_rule: "{{COMPOSE_TEST_RULE_OPTIONAL}}"
+hilt_test: "{{HILT_TEST_OPTIONAL}}"
+gradle_module_path: "{{ANDROID_GRADLE_MODULE_PATH_OPTIONAL}}"
+
+## Reference examples
+
+- project_root: `.`
+- kmp_module_dir: `core/network`, `shared`
+- common_main_dir: `core/network/src/commonMain` or `shared/src/commonMain`
+- common_tests_dir: `core/network/src/commonTest` (note: `commonTest`, not `commonTests`)
+- repository_dir: `shared/src/commonMain/kotlin/com/acme/data/repository`
+- network_dir: `core/network/src/commonMain/kotlin/com/acme/network`
+- transport_type: `rest`, `websocket`, `mqtt`, `mixed`, or `auto`
+- client_library: `ktor-client`, `retrofit` (androidMain only), or `auto`
+- serialization_lib: `kotlinx-serialization`, `protobuf`, or `auto`
+- http_mock_strategy: `ktor-mock-engine`, `fake-client`, or `auto`
+- viewmodel_dir: `shared/src/commonMain/kotlin/com/acme/presentation/viewmodel`
+- ui_state_holder: `stateflow`, `sharedflow`, `compose`, `livedata`, `both`, or `auto`
+- one_off_event_mechanism: `channel`, `sharedflow`, `single-event`, `none`, or `auto`
+- turbine: `true`, `false`, or `auto` (whether `app.cash.turbine` is available)
+- test_framework: `kotlin.test` or `io.kotest:kotest-framework-engine`
+- test_doubles_strategy: `dev.mokkery:mokkery-gradle` or `fakes`
+- coroutines_test_lib: `org.jetbrains.kotlinx:kotlinx-coroutines-test`
+- flow_test_lib: `kotlinx.coroutines.flow terminal operators`
+- gradle_module_path: `:core:network` or `:shared:data`
+- jvm_tests_dir: `core/network/src/jvmTest/kotlin`
+- main_dispatcher_rule: `shared/src/jvmTest/kotlin/.../MainDispatcherRule.kt` or `auto`

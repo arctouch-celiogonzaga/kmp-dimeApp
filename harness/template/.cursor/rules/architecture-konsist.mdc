@@ -1,0 +1,169 @@
+---
+description: >-
+  Structural/architecture rules following the official Android layered architecture
+  (UI / Domain / Data) plus MVVM/MVI naming conventions, verified by Konsist tests.
+  Mirrors the assertions in BaseArchitectureTest.kt. Agent-requested: loaded by the
+  arch-guardian subagent and the review skills, not auto-attached on every Kotlin file (avoids context-window bloat).
+alwaysApply: false
+---
+
+# Architecture Boundaries & Konsist
+
+Authoritative sources:
+- Guide to app architecture - https://developer.android.com/topic/architecture
+- Architecture recommendations - https://developer.android.com/topic/architecture/recommendations
+- Konsist docs - https://docs.konsist.lemonappdev.com
+
+These rules follow the **official Android layered architecture** (not classic "Uncle Bob" Clean
+Architecture - the dependency direction is different). Generated code must satisfy them so the project's
+architecture suite (extending `BaseArchitectureTest`) stays green.
+
+## Layer model (official Android architecture)
+
+The app is built from layers with a one-way dependency direction. Described in words (no arrows):
+
+- **Data layer** is the foundation. It exposes the app's data and holds the majority of the business logic,
+  through **repositories** that abstract one or more data sources. It depends on neither the domain nor the
+  UI layer. The UI must never read a data source directly - only through a repository.
+- **Domain layer** is **optional** (use it for large apps, or to reuse and simplify business logic across
+  several ViewModels). It contains use cases and **depends on the data layer**. It must not depend on the UI.
+- **UI layer** shows data and is the main point of user interaction. Its state holders (ViewModels) **depend
+  on the domain layer when it exists, otherwise directly on the data layer**. Nothing depends back on the UI.
+
+In short: the UI depends on the domain (or the data) layer; the domain depends on the data layer; the data
+layer depends on neither. Dependencies point one way only - toward the data layer.
+
+| Layer | Package marker | May depend on | Must NOT depend on |
+|---|---|---|---|
+| `data` (repositories, data sources, business logic) | `..data..` | platform / network / database libraries | `domain`, `presentation`/`ui` |
+| `domain` (optional - use cases) | `..domain..` | `data` | `presentation`/`ui` |
+| `presentation` / `ui` (Compose, ViewModels) | `..presentation..` / `..ui..` | `domain`, `data` | nothing depends back on it |
+
+### Hard boundary rules (zero tolerance)
+
+1. **Data is the source of truth.** Each data type is owned by a repository that exposes it (as an immutable
+   type) and abstracts its data sources. UI elements and ViewModels must NOT read a data source (database,
+   DataStore, network, SharedPreferences, etc.) directly - only through a repository.
+2. **One-way dependencies.** The `data` layer must not depend on `domain` or `ui`; the `domain` layer must
+   not depend on `ui`. The UI depends on domain (or data); domain depends on data; data depends on neither.
+3. **Repositories live in the data layer.** Both the `Repository` interface and its implementation reside in
+   `..data..`. Name the implementation meaningfully (`OfflineFirst...`, `InMemory...`, or `Default...` as a
+   fallback); name test doubles `Fake...`.
+4. **ViewModels stay free of the Android lifecycle.** A `ViewModel` must not hold a `Context`, `Activity`,
+   `Resources`, or `Application`, and must not extend `AndroidViewModel`. Move such dependencies to the UI
+   or the data layer.
+5. **KMP purity.** In `commonMain`, do not import Android framework APIs (`android.*`) or Android-only
+   AndroidX libraries; `androidx.compose.*` is multiplatform and allowed. Platform code goes behind
+   `expect/actual`.
+
+## Naming conventions
+
+These suffix-to-package conventions describe the target architecture. Konsist verifies a subset via
+`withNameEndingWith` + `resideInPackage` in `BaseArchitectureTest`.
+
+| Suffix | Must reside in | Extra constraint |
+|---|---|---|
+| `ViewModel` | `..presentation..` (or `..ui..`) | extends the project base `ViewModel`; no Android lifecycle types; exposes a single `uiState: StateFlow` |
+| `UseCase` / `Interactor` | `..domain..usecase..` | single public `operator fun invoke` preferred |
+| `Repository` (interface) | `..data..` | exposes data to the rest of the app; abstracts data sources |
+| repository impl (`Default...` / `OfflineFirst...` / `InMemory...`) | `..data..` | implements a `Repository` interface |
+| `Screen` / `*Route` (Composable) | `..presentation..` / `..ui..` | `@Composable`, accepts `Modifier` |
+| `Dto` / `Response` / `Entity` | `..data..` | not exposed above the repository (map to a domain/UI model) |
+| `Mapper` | `..data..` | maps a source model to a domain/UI model |
+
+Functions that expose a stream follow the `get{Model}Stream(): Flow<Model>` convention (plural for lists:
+`getModelsStream(): Flow<List<Model>>`), per the official recommendations.
+
+> **What the base template enforces out of the box vs. convention.** `BaseArchitectureTest` (below) ships
+> assertions for **`ViewModel`** placement + base type + Android-independence, **`UseCase`** placement,
+> repository-implementation placement in the data layer, **`Screen`/`Route`** composable placement, and the
+> one-way layer dependency direction. The remaining rows are **conventions** - add matching assertions in
+> your subclass if you want them gated. Treat this table as the convention to follow, not as a list of checks
+> that all run by default.
+
+## MVVM / MVI conventions
+
+- A `ViewModel` exposes immutable UI state as a single `uiState: StateFlow<UiState>` (build it with `stateIn`
+  + `SharingStarted.WhileSubscribed(5_000)` when it derives from a layer flow); never expose
+  `MutableStateFlow` publicly.
+- UI state is an immutable `data class` or `sealed interface` (see `kotlin-clean-code.mdc`).
+- MVI: events/intents are a `sealed interface`; the reducer is pure and lives with the state holder. Handle
+  each event in the ViewModel and emit a new state - do not send one-off events back to the UI.
+- The `ViewModel` talks to the domain layer (use cases) when present, otherwise to repositories in the data
+  layer - using Kotlin Flows to receive data and suspend functions (run in `viewModelScope`) for actions.
+
+## How these map to Konsist assertions
+
+The project's test class extends `BaseArchitectureTest`
+(`.cursor/skills/quality/install-konsist/assets/BaseArchitectureTest.kt`) and overrides the package roots. Representative
+checks:
+
+```kotlin
+// every ViewModel resides in the UI layer and extends the base ViewModel
+Konsist.scopeFromProject()
+    .classes()
+    .withNameEndingWith("ViewModel")
+    .assertTrue {
+        it.resideInPackage("..$presentationPackage..") &&
+            it.hasParentWithName(baseViewModelName)
+    }
+
+// layers depend one way only, toward the data layer
+Konsist.scopeFromProject().assertArchitecture {
+    val data = Layer("Data", "..$dataPackage..")
+    val domain = Layer("Domain", "..$domainPackage..")
+    val ui = Layer("UI", "..$presentationPackage..")
+
+    data.dependsOnNothing()       // data is the base
+    domain.dependsOn(data)        // the optional domain layer depends on data
+    ui.dependsOn(domain, data)    // the UI depends on domain and/or data
+}
+```
+
+## When generating code
+
+- Place each new class in the package its suffix dictates (table above).
+- Expose data only through repositories in the data layer; never read a data source from the UI.
+- If a requested change would create a forbidden edge (for example `data` needing to import `domain`, or a
+  `ViewModel` needing a `Context`), stop and surface it rather than introducing the dependency.
+
+## Mapping layers to the project's shape (adapt BEFORE wiring Konsist)
+
+The model above is package-based with a single `presentation` package, but real projects vary widely.
+Detect the shape first, then map the Konsist `Layer(...)` patterns / `BaseArchitectureTest` package overrides
+accordingly:
+
+| Shape | Presentation pattern | Domain / Data |
+|---|---|---|
+| Single-package layered | `..ui..` / `..presentation..` | `..domain..` / `..data..` |
+| Feature-first package | `..features..ui..` (distributed per feature) | `..domain..` / `..data..` |
+| Module-based | `:feature:*` / `:app` modules | `:core:domain` / `:core:data` modules |
+| Module api/impl split | `:feature:*:impl` (+ `:api`) | `:core:*` modules |
+| Design system | its OWN layering: `tokens`, then `theme`, then `components` (not the app layers) | use the DS template (below) |
+
+- **Module-based projects:** define Konsist `Layer`s over module/package roots (e.g. `..core.domain..`,
+  `..core.data..`) rather than a single in-module `..domain..`. Consider asserting the api/impl boundary
+  (an `impl` module must not be referenced across features).
+- **Feature-first packages:** treat `..features..ui..` (or `..features..presentation..`) as the presentation
+  layer; `domain`/`data` may be shared roots or per-feature.
+- **Design systems:** a DS is **not** layerless - it has its OWN layering (design `tokens`, then `theme`,
+  then `components`), just not the app's UI/Domain/Data layers. Do not skip architecture tests; use a
+  dedicated suite. The layering observed in the arcadia design system (`com.arctouch.arcadia`):
+
+  | DS layer | Package marker | May depend on | Must NOT depend on |
+  |---|---|---|---|
+  | `tokens` (colors, spacing, typography, border, shadow) | `..tokens..` | Compose / stdlib only | `theme`, `components` |
+  | `theme` (CompositionLocals, theme provider) | `..theme..` | `tokens` | `components` |
+  | `components` (the reusable composables) | `..components..` | `theme`, `tokens` | nothing depends back on it |
+
+  Enforce it with `DesignSystemArchitectureTest`
+  (`.cursor/skills/quality/install-konsist/assets/DesignSystemArchitectureTest.kt`), overriding `tokensPackage` /
+  `themePackage` / `componentsPackage` to the DS module's package roots.
+- These shapes all appear in practice; do not assume the single-`presentation`-package layout. The
+  `BaseArchitectureTest` overrides (`domainPackage`/`dataPackage`/`presentationPackage`) must be set to match
+  the detected shape. The SAME package-pattern template serves module-based projects too - set the overrides
+  to the module-root packages each module declares (e.g. `..core.domain..`, `..core.data..`) and Konsist
+  matches them across modules; no separate template is needed.
+- **KMP:** Konsist runs on the JVM, so place the architecture test in a JVM-capable source set (`jvmTest`)
+  with Konsist on that source set's dependencies. `Konsist.scopeFromProject()` still scans `commonMain`
+  across all modules from there.

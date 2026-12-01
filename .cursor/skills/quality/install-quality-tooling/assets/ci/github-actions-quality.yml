@@ -1,0 +1,48 @@
+# =============================================================================
+# REFERENCE ONLY - adapt to your CI (Bitrise / Jenkins / CircleCI / GitLab / ...).
+# -----------------------------------------------------------------------------
+# The reusable, CI-agnostic part is the Gradle entry point `./gradlew qualityCheck`
+# (see .cursor/skills/quality/install-quality-tooling/references/wiring.md). This file just shows ONE way to run it on
+# GitHub Actions. Do not treat it as the standard pipeline.
+#
+# Action versions below are examples - verify the current major before use.
+# =============================================================================
+name: Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17" # match your project's JDK
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4 # provides Gradle caching
+
+      - name: Run quality gates
+        run: ./gradlew qualityCheck --stacktrace
+
+      - name: Upload reports
+        if: ${{ always() }} # keep reports even when the gate fails
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            **/build/reports/detekt/**
+            **/build/reports/lint-results-*.*
+            **/build/reports/kover/**
+          if-no-files-found: ignore

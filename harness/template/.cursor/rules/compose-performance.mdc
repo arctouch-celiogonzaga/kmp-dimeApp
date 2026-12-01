@@ -1,0 +1,160 @@
+---
+description: >-
+  Jetpack Compose and Compose Multiplatform performance and stability rules,
+  based on Google's official Compose performance best practices and the AndroidX
+  Compose API guidelines. Use when writing or reviewing composables on any target.
+alwaysApply: false
+---
+
+# Compose Performance & Stability (Android and Compose Multiplatform)
+
+Authoritative sources:
+- Compose performance best practices - https://developer.android.com/develop/ui/compose/performance/bestpractices
+- Performance overview - https://developer.android.com/topic/performance/overview
+- Compose API guidelines - https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md
+- Baseline Profiles - https://developer.android.com/topic/performance/baselineprofiles/overview
+
+The Compose phases are **Composition -> Layout -> Drawing**. Most performance work is about reducing
+work in Composition (recomposition) and deferring state reads to the latest phase that needs them.
+
+## 1. Stability - the foundation
+
+Compose skips recomposition only when all inputs to a composable are *stable* and unchanged.
+
+- Prefer immutable `data class`es for parameters. Annotate intentionally-stable types with `@Immutable`;
+  use `@Stable` for types whose public properties are observable and notify on change.
+- **Never** pass `List`/`Set`/`Map` (their implementations are unstable to the compiler). Use
+  `kotlinx.collections.immutable` (`ImmutableList`, `persistentListOf(...)`) instead.
+- Avoid passing unstable classes you don't own; wrap them in a stable, project-owned model.
+
+```kotlin
+// Bad - List is unstable -> defeats skipping
+@Composable fun Items(items: List<Item>) { /* ... */ }
+
+// Good
+@Composable fun Items(items: ImmutableList<Item>) { /* ... */ }
+```
+
+Verify stability with the Compose compiler reports/metrics rather than guessing.
+
+## 2. Defer state reads (read as late as possible)
+
+Read state in the smallest/lowest scope that needs it, and in the latest phase possible.
+
+- Don't read a `State` high in the tree if only a leaf needs it - pass a lambda that reads it, or hoist
+  the read down.
+- For frequently-changing values that affect only Layout/Draw (offset, scroll, animation), read inside
+  `Modifier.offset { ... }`, `graphicsLayer { ... }`, or a draw lambda so Composition is skipped.
+
+```kotlin
+// Bad - reads scroll state in Composition; recomposes every frame
+Box(Modifier.offset(y = scrollState.value.dp))
+
+// Good - defers the read to the Layout phase
+Box(Modifier.offset { IntOffset(0, scrollState.value) })
+```
+
+## 3. `derivedStateOf` for derived state
+
+When a state is *derived* from other state and changes less often than its inputs, wrap it so
+recomposition happens only when the derived result actually changes.
+
+```kotlin
+val showButton by remember {
+    derivedStateOf { listState.firstVisibleItemIndex > 0 }
+}
+```
+
+Use `derivedStateOf` only when inputs change more frequently than the output. Do not use it for a 1:1 mapping.
+
+## 4. `remember` expensive work
+
+- Wrap expensive calculations and allocations in `remember(key)` so they don't rerun every recomposition.
+- Key `remember` on the inputs that should invalidate it; a wrong/missing key causes stale or repeated work.
+
+```kotlin
+val formatted = remember(amount, locale) { currencyFormatter(locale).format(amount) }
+```
+
+## 5. Lazy lists - keys and content types
+
+- Always provide a stable, unique `key` for items so Compose can reuse/reorder correctly and preserve state.
+- Provide `contentType` when the list is heterogeneous to maximize composition reuse.
+
+```kotlin
+LazyColumn {
+    items(items = uiItems, key = { it.id }, contentType = { it.kind }) { item ->
+        ItemRow(item)
+    }
+}
+```
+
+Never use the item index as a key for a mutable/reorderable list.
+
+## 6. `Modifier` discipline (API guidelines)
+
+- Accept `modifier: Modifier = Modifier` as the **first optional parameter**.
+- Apply the incoming `modifier` exactly once, to the **outermost** layout of the composable.
+- Do not create `Modifier` chains inside frequently-recomposed scopes when they can be hoisted/remembered.
+- Prefer lambda-based modifiers (`Modifier.offset { }`, `clickable { }`) where they defer reads.
+
+```kotlin
+@Composable
+fun PriceTag(
+    price: String,
+    modifier: Modifier = Modifier, // first optional param
+) {
+    Text(text = price, modifier = modifier)
+}
+```
+
+## 7. Avoid backwards writes
+
+Never write to a state that has already been read in the same composition - it causes an infinite
+recomposition loop. Compute, then write once.
+
+## 8. State hoisting & lambdas
+
+- Hoist state out of stateless composables; pass immutable state down and events up via lambdas.
+- Keep event lambdas stable: reference method/`remember`ed lambdas instead of allocating new lambdas
+  that capture changing values where it breaks skipping.
+
+## 9. Startup / runtime performance hooks
+
+- Ship **Baseline Profiles** for critical user journeys (startup, key screens) to cut JIT/interpretation cost.
+- Validate with **Macrobenchmark** (`StartupTimingMetric`, `FrameTimingMetric`) and the Compose compiler
+  metrics; measure before and after - do not optimize blind.
+  - Inspecting overview - https://developer.android.com/topic/performance/inspecting-overview
+  - Benchmarking overview - https://developer.android.com/topic/performance/benchmarking/benchmarking-overview
+  - App startup analysis - https://developer.android.com/topic/performance/appstartup/analysis-optimization
+
+## Compose anti-patterns (reject on sight)
+
+- Unstable params (`List`, lambdas capturing unstable state) on a hot composable.
+- Reading high-frequency state in Composition instead of Layout/Draw.
+- `derivedStateOf` for a 1:1 mapping, or its absence for genuinely derived state.
+- Lazy list items without a stable `key`.
+- `modifier` not threaded through, applied to a non-root node, or applied multiple times.
+- Expensive work in composition without `remember`.
+- Backwards writes (write-after-read of the same state in one pass).
+
+## Compose Multiplatform deltas
+
+The Compose runtime model is the same on Android and Compose Multiplatform, so every rule above applies to
+shared UI too. These points add to them for code that compiles for more than one target. Rules for what
+may live in `commonMain` (no Android APIs, `expect`/`actual`, injected dispatchers) are in
+`kmp-shared-code.mdc`.
+
+### Stability across targets
+- Stability inference applies per compilation. Prefer explicit `@Immutable`/`@Stable` on shared models
+  so every target's Compose compiler treats them as skippable, instead of relying on inference that may
+  differ across targets.
+- Use `kotlinx.collections.immutable` (`ImmutableList`/`persistentListOf`) for collection params in shared
+  UI. Plain `List` is unstable on every target, not just Android.
+
+### Measurement
+- Compose compiler metrics/reports are produced per target. Validate stability on the Android target with
+  the compiler reports; platform-render performance (iOS/desktop) is validated with each target's profiler.
+
+### CMP anti-patterns (in addition to the list above)
+- Relying on stability inference for a shared model instead of annotating it `@Immutable`/`@Stable`.
