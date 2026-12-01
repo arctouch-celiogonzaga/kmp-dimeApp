@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  =============================================================================
+  Android Lint master config - Android AI Quality Harness
+  Prioritizes PERFORMANCE, ACCESSIBILITY, and SECURITY by escalating those
+  issues to `error` so they block the build. Copy to a consuming module and
+  reference it from build.gradle(.kts):
+
+      android { lint { lintConfig = file("lint.xml"); abortOnError = true; warningsAsErrors = false } }
+
+  Run:  ./gradlew :app:lint
+  Issue IDs are AGP version sensitive: some are renamed or removed across AGP versions, and an unknown ID
+  triggers UnknownIssueId. Verify every ID against the lint issue catalog for your installed AGP and add the
+  current equivalents (cleartext, exported-component, and touch-target checks vary by AGP).
+  NOTE: do not use the "double-hyphen" sequence anywhere in these comments - it is invalid XML and crashes
+  Android Lint's parser on newer AGP.
+  =============================================================================
+-->
+<lint>
+
+    <!-- ===================== SECURITY (block) ===================== -->
+    <issue id="TrustAllX509TrustManager" severity="error" />
+    <issue id="BadHostnameVerifier" severity="error" />
+    <issue id="AllowAllHostnameVerifier" severity="error" />
+    <issue id="InsecureBaseConfiguration" severity="error" />
+    <issue id="HardcodedDebugMode" severity="error" />
+    <issue id="SetJavaScriptEnabled" severity="error" />
+    <issue id="JavascriptInterface" severity="error" />
+    <issue id="AddJavascriptInterface" severity="error" />
+    <issue id="ExportedReceiver" severity="error" />
+    <issue id="ExportedService" severity="error" />
+    <issue id="ExportedContentProvider" severity="error" />
+    <issue id="UnsafeIntentLaunch" severity="error" />
+    <issue id="UnsafeDynamicallyLoadedCode" severity="error" />
+    <issue id="WorldReadableFiles" severity="error" />
+    <issue id="WorldWriteableFiles" severity="error" />
+    <issue id="SecureRandom" severity="error" />
+    <issue id="TrulyRandom" severity="error" />
+    <issue id="GetInstance" severity="error" />          <!-- weak crypto modes -->
+    <issue id="MissingPermission" severity="error" />
+    <issue id="CustomPermissionTypo" severity="error" />
+
+    <!-- ===================== PERFORMANCE (block) ===================== -->
+    <issue id="Recycle" severity="error" />
+    <issue id="DrawAllocation" severity="error" />
+    <issue id="WakelockTimeout" severity="error" />
+    <issue id="Wakelock" severity="error" />
+    <!-- warning (not error): cross-module resource usage causes false positives in multi-module projects -->
+    <issue id="UnusedResources" severity="warning">
+        <ignore path="**/build/**" />
+    </issue>
+    <issue id="ObsoleteSdkInt" severity="error" />
+    <issue id="UnusedNamespace" severity="warning" />
+    <issue id="ViewHolder" severity="error" />
+    <issue id="HandlerLeak" severity="error" />
+    <issue id="StaticFieldLeak" severity="error" />
+    <issue id="UseSparseArrays" severity="warning" />
+    <issue id="UseValueOf" severity="warning" />
+    <issue id="UseCompoundDrawables" severity="warning" />
+
+    <!-- ===================== ACCESSIBILITY (block) ===================== -->
+    <!-- Test resources are excluded from UI checks. -->
+    <issue id="ContentDescription" severity="error">
+        <ignore path="**/test/**" />
+        <ignore path="**/androidTest/**" />
+    </issue>
+    <issue id="ClickableViewAccessibility" severity="error" />
+    <issue id="LabelFor" severity="error" />
+    <issue id="KeyboardInaccessibleWidget" severity="error" />
+
+    <!-- ===================== CORRECTNESS / I18N ===================== -->
+    <!-- Test resources are excluded. -->
+    <issue id="HardcodedText" severity="error">
+        <ignore path="**/test/**" />
+        <ignore path="**/androidTest/**" />
+    </issue>
+    <issue id="NewApi" severity="error" />
+    <issue id="InlinedApi" severity="error" />
+    <issue id="DefaultLocale" severity="error" />
+    <issue id="SimpleDateFormat" severity="error" />
+
+    <!-- ===================== NOISE REDUCTION ===================== -->
+    <!-- Tooling/dependency cadence issues are warnings, not blockers. -->
+    <issue id="GradleDependency" severity="warning" />
+    <issue id="AndroidGradlePluginVersion" severity="warning" />
+    <issue id="OldTargetApi" severity="warning" />
+
+</lint>

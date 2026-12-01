@@ -1,0 +1,75 @@
+# =============================================================================
+# Master .editorconfig - ktlint for the Android AI Quality Harness
+# -----------------------------------------------------------------------------
+# Drives ktlint formatting/linting to the official Kotlin + Android style.
+# Schema: targets the ktlint 1.x property schema. Detect the ktlint version installed in YOUR project
+# and verify these properties against its docs (https://github.com/ktlint/ktlint). Do not pin a version.
+# Copy this file to a consuming project's repository root.
+# Run:  ktlint --format   (or ./gradlew ktlintFormat / ktlintCheck)
+#
+# SCOPE - ktlint owns FORMATTING ONLY in this harness. The Compose SEMANTIC rules
+# (compose-rules) live in detekt (see the detekt config). Do NOT
+# add the `io.nlopez.compose.rules:ktlint` ruleset / `compose_*` properties here, or
+# the Compose checks would run twice (duplicate findings). Only the @Composable
+# function-naming exemption below is needed on the ktlint side.
+# =============================================================================
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+max_line_length = 120
+
+[*.{kt,kts}]
+# ktlint code style: official Kotlin style guide enforced by ktlint.
+# Allowed values: ktlint_official | intellij_idea | android_studio
+ktlint_code_style = ktlint_official
+
+# Trailing commas (Kotlin official) - improves diffs and reordering.
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+
+# Imports: no wildcards, deterministic order.
+ij_kotlin_packages_to_use_import_on_demand = unset
+ij_kotlin_name_count_to_use_star_import = 2147483647
+ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
+
+# Function signature wrapping (ktlint_official defaults; explicit for clarity).
+ktlint_function_signature_body_expression_wrapping = default
+ktlint_function_signature_rule_force_multiline_when_parameter_count_greater_or_equal_than = 3
+
+# Compose: @Composable functions are PascalCase - silence the function-naming rule for them.
+ktlint_function_naming_ignore_when_annotated_with = Composable, Preview
+
+# Keep the standard ruleset on; opt out of experimental noise unless a project wants it.
+ktlint_standard = enabled
+ktlint_experimental = disabled
+
+# --- Per-area opt-outs -------------------------------------------------------
+
+# Generated / build output - never lint.
+[**/build/**.{kt,kts}]
+ktlint = disabled
+
+[**/generated/**.{kt,kts}]
+ktlint = disabled
+
+# Gradle Kotlin DSL: allow wider lines for plugin/dependency DSL blocks.
+[*.gradle.kts]
+max_line_length = off
+
+# Tests: allow long backtick-quoted descriptive test names.
+[**/test/**.{kt,kts}]
+ktlint_standard_max-line-length = disabled
+
+[**/androidTest/**.{kt,kts}]
+ktlint_standard_max-line-length = disabled
+
+# KMP shared tests.
+[**/commonTest/**.{kt,kts}]
+ktlint_standard_max-line-length = disabled

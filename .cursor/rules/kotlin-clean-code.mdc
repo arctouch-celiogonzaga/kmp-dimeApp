@@ -1,0 +1,127 @@
+---
+description: >-
+  Idiomatic Kotlin and semantic clean-code rules for generated code, based on the
+  official JetBrains Kotlin coding conventions and the Android Kotlin style guide.
+  Used by the code-review-agent skill.
+alwaysApply: false
+---
+
+# Idiomatic Kotlin & Clean Code
+
+Authoritative sources:
+- Kotlin coding conventions - https://kotlinlang.org/docs/coding-conventions.html
+- Android Kotlin style guide - https://developer.android.com/kotlin/style-guide
+
+When generating or editing Kotlin, follow every rule below. These are requirements, not suggestions.
+
+## Immutability first
+
+- Default to `val`. Use `var` only when reassignment is required and local in scope.
+- Expose read-only collection types (`List`, `Set`, `Map`) from APIs; never expose `MutableList`/`MutableMap` across a boundary.
+- Prefer `data class` for value/state holders; keep them immutable and use `copy()` for changes.
+- Prefer expression bodies for single-expression functions: `fun area() = width * height`.
+
+```kotlin
+// Bad
+var items: MutableList<Item> = mutableListOf()
+fun getItems(): MutableList<Item> = items
+
+// Good
+private val _items = mutableListOf<Item>()
+val items: List<Item> get() = _items
+```
+
+## Scope functions - use the right one
+
+| Function | Receiver | Returns | Use for |
+|---|---|---|---|
+| `let` | `it` | lambda result | null-checks + transform on a non-null value |
+| `run` | `this` | lambda result | configure an object AND compute a result |
+| `apply` | `this` | the object | object configuration (builders, view setup) |
+| `also` | `it` | the object | side effects (logging, validation) in a chain |
+| `with` | `this` | lambda result | grouping calls on a non-null receiver |
+
+```kotlin
+// null-safe transform
+val name = user?.let { formatName(it.first, it.last) }
+
+// configuration returning the object
+val request = Request().apply {
+    url = endpoint
+    method = "GET"
+}
+
+// side effect inside a chain
+return repository.load(id).also { logger.debug("loaded $it") }
+```
+
+Do **not** nest scope functions more than one level - it destroys readability. Extract a named function instead.
+
+## Null-safety
+
+- Prefer safe calls (`?.`), Elvis (`?:`), and early returns over `!!`.
+- Banned: `!!` non-null assertion in production code. If a value is guaranteed non-null, model it as non-null or use `requireNotNull(value) { "reason" }` / `checkNotNull`.
+- Use `?:` with `return`/`throw` for guard clauses.
+
+```kotlin
+val token = session.token ?: return Result.failure(NoAuth)
+```
+
+## Naming & semantics (the 20% linters miss)
+
+- Names describe **intent and meaning**, not type or mechanism. `remainingAttempts`, not `count2`.
+- Booleans read as predicates: `isEnabled`, `hasItems`, `canRetry`.
+- Functions are verbs (`fetchUser`, `mapToDomain`); classes/objects are nouns.
+- No Hungarian notation, no `m`/`s` prefixes, no abbreviations that aren't domain-standard.
+- A name that needs a comment to explain *what* it holds is the wrong name.
+
+## Functions & control flow
+
+- One responsibility per function. If you need "and" to describe it, split it.
+- Prefer `when` over long `if/else if` chains; make `when` exhaustive on sealed types/enums (no `else` branch on sealed hierarchies, so new cases fail the build).
+- Return early to reduce nesting; avoid arrow-shaped code.
+- Use default arguments instead of overloads.
+- Use named arguments when a call site has booleans/same-typed params.
+
+```kotlin
+// exhaustive when on a sealed type - no else, so a new subtype is a compile error
+val label = when (state) {
+    is State.Loading -> "Loading"
+    is State.Content -> state.title
+    is State.Error -> state.message
+}
+```
+
+## Collections & sequences
+
+- Use the standard functional operators (`map`, `filter`, `associateBy`, `groupBy`) over manual loops.
+- Use `Sequence` only for large/multi-stage pipelines; for small collections, plain operators are clearer and faster.
+- Avoid creating intermediate collections in hot paths; chain operators or use `asSequence()` when justified.
+
+## Idioms to prefer
+
+- String templates over concatenation: `"User $id"`.
+- `when` with subject; destructuring for pairs/data classes.
+- Sealed interfaces/classes for closed result/state hierarchies.
+- Extension functions for cohesive, discoverable helpers - but keep them in a sensible package, not a junk-drawer `Utils`.
+- Top-level functions over single-method "Helper" classes.
+
+## SOLID / KISS / YAGNI (Minimal Match)
+
+- **KISS:** the simplest solution that satisfies the requirement and matches the existing pattern. If existing code does X in one line, do not do it in five.
+- **YAGNI:** do not add configuration, parameters, generics, or abstraction layers for hypothetical futures.
+- **SOLID:** apply only to remove real duplication/coupling. A single implementation does not need an interface.
+- No premature abstraction: extract an interface/base class only when there is a second concrete need or a real boundary (testing seam, layer boundary).
+
+## Formatting (defer to ktlint)
+
+- Do not hand-format against the harness `.editorconfig`. Indentation, import order, line length, and trailing commas are owned by `ktlint` (`ktlint_official` style).
+- Keep one statement per line; no semicolons.
+
+## Anti-patterns (reject on sight)
+
+- `!!`, empty `catch {}`, `catch (e: Exception)` that swallows without logging/rethrow.
+- `var` where `val` works; mutable collection leaked across a boundary.
+- `Utils`/`Helper`/`Manager` god-objects.
+- Comments that restate the code instead of explaining *why*.
+- Speculative generality (unused type params, single-impl interfaces, config flags with one value).

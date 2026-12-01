@@ -1,0 +1,30 @@
+# =============================================================================
+# REFERENCE ONLY - runs Danger Kotlin on pull requests (opt-in).
+# -----------------------------------------------------------------------------
+# Pairs with Dangerfile.df.kts. Shown for GitHub Actions; adapt to your CI.
+# Danger needs a token with PR comment access (GITHUB_TOKEN is enough for
+# same-repo PRs). Verify the danger-kotlin runner/action versions before use:
+#   https://danger.systems/kotlin/
+# =============================================================================
+name: Danger
+
+on:
+  pull_request:
+
+jobs:
+  danger:
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Danger needs the PR history/diff
+
+      - name: Run Danger Kotlin
+        uses: danger/kotlin@1.3.4 # verify the current version
+        with:
+          args: --dangerfile Dangerfile.df.kts # where the project copied it
+        env:
+          DANGER_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
