@@ -3,6 +3,31 @@
 All notable changes to the KMP harness. Versions follow [Semantic Versioning](https://semver.org/).
 `install.sh` reads the version from the first release heading below.
 
+## [0.2.0] - 2026-12-07
+
+Adds KMP and CMP skills from JetBrains and the community, and aligns Compose stability guidance with
+Google's strong skipping docs.
+
+### Added
+- `platform/` skill category.
+- `kotlin-tooling-native-build-performance` (JetBrains, Apache-2.0) with its references and read-only audit
+  script.
+- `kmp-app-architecture`, `kmp-ios-build`, `kmp-testing-strategy`, `kmp-sheets-keyboard` and
+  `kmp-strings-localization` (Filip Kowalski, MIT), adapted to the harness; two claims corrected to match
+  official Kotlin docs (SwiftPM import status, `b+` script resource folders).
+- `kotlinlang` documentation MCP server in the template `mcp.json`.
+- Third-party skills section in the README with sources, commits and licenses.
+
+### Changed
+- Compose stability guidance follows strong skipping: plain `List` parameters are fine, `ImmutableList` is
+  no longer recommended, and `@Immutable`/`@Stable` are reserved for small, flat, collection-free models the
+  compiler cannot infer. Updated in `compose-performance.mdc`, `kmp-compose-specialist`, `code-review-agent`,
+  `fix-architecture-violation` and the detekt 1.x config comment.
+- `kmp-shared-code.mdc`: prefer `expect` functions over `expect class` (Beta); points to
+  `kmp-app-architecture`.
+- `testing-coverage.mdc`: no commas in backtick test names (Kotlin/Native), marked Medium confidence;
+  points to `kmp-testing-strategy`.
+
 ## [0.1.0] - 2026-12-01
 
 First release as a single Cursor-only template for Kotlin Multiplatform and Compose Multiplatform projects.

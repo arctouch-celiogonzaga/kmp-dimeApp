@@ -35,6 +35,9 @@
         "-y",
         "android-skills-mcp"
       ]
+    },
+    "kotlinlang": {
+      "url": "https://mcp.kotlinlang.org/mcp"
     }
   }
 }

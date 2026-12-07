@@ -22,7 +22,7 @@ harness/                 # maintainer side, not installed
     AGENTS.md
     .cursor/
       mcp.json
-      rules/   agents/   skills/{quality,testing,debugging,ui}/
+      rules/   agents/   skills/{quality,testing,debugging,ui,platform}/
 ```
 
 ## Install or update
@@ -84,9 +84,15 @@ variables that `.cursor/mcp.json` reads and reload MCP servers in Cursor.
 | quality | [`code-review-agent`](template/.cursor/skills/quality/code-review-agent/SKILL.md) | Self-review checklist before delivering any change |
 | testing | `kmp-viewmodel-test-generator`, `kmp-repository-test-generator`, `kmp-api-test-generator` | Unit tests for shared code in `commonTest`/`jvmTest` |
 | testing | [`android-instrumented-test-generator`](template/.cursor/skills/testing/android-instrumented-test-generator/SKILL.md) | `androidTest` tests: Compose UI, Espresso, accumulation guards |
+| testing | [`kmp-testing-strategy`](template/.cursor/skills/testing/kmp-testing-strategy/SKILL.md) | JVM and Kotlin/Native test parity, no commas in test names, virtual time (third-party) |
 | debugging | [`android-debug`](template/.cursor/skills/debugging/android-debug/SKILL.md) | Debugging entry point; routes to the skills below |
 | debugging | `android-log-debug`, `android-crash-analysis`, `android-device-runtime`, `firebase-crashlytics`, `android-change-report` | Log-guided debugging, crash analysis, device primitive, Crashlytics, reviewer report |
 | ui | [`android-a11y-patterns`](template/.cursor/skills/ui/android-a11y-patterns/SKILL.md) | Accessible Compose UI |
+| ui | [`kmp-sheets-keyboard`](template/.cursor/skills/ui/kmp-sheets-keyboard/SKILL.md) | Sheets, IME insets, focus and back handling on iOS and Android (third-party) |
+| ui | [`kmp-strings-localization`](template/.cursor/skills/ui/kmp-strings-localization/SKILL.md) | Compose resources, plurals, locale-aware dates, numbers and currency (third-party) |
+| platform | [`kmp-app-architecture`](template/.cursor/skills/platform/kmp-app-architecture/SKILL.md) | Composition roots, `expect`/`actual` vs interface vs Swift bridge, state after suspension, deep links (third-party) |
+| platform | [`kmp-ios-build`](template/.cursor/skills/platform/kmp-ios-build/SKILL.md) | iOS host: Swift bridges, iOS test linking, CI heap, App Store host config (third-party) |
+| platform | [`kotlin-tooling-native-build-performance`](template/.cursor/skills/platform/kotlin-tooling-native-build-performance/SKILL.md) | Slow Kotlin/Native compile and link: measure, then fix in a safe order (JetBrains) |
 | migration | *(planned)* | `kmp-assess`, `kmp-new-project`, `spec-extract`, `characterize-behavior`, `port-module`, `port-screen`, `parity-check` |
 
 Skill names do not include the category, so `/install-ktlint` works as before.
@@ -104,6 +110,7 @@ The template `mcp.json` ships these servers. Secrets use `${env:NAME}` so the fi
 | **maestro** | Maestro CLI installed | [Maestro](https://docs.maestro.dev/) |
 | **firebase** | `firebase login`; `--only crashlytics,remoteconfig` | [Firebase MCP](https://firebase.google.com/docs/cli/mcp-server) |
 | **android-skills** | none | [npm](https://www.npmjs.com/package/android-skills-mcp) |
+| **kotlinlang** | none | [Kotlin documentation MCP](https://github.com/Kotlin/kotlin-agent-skills#readme), `https://mcp.kotlinlang.org/mcp` |
 
 Remove servers the project does not use. Optional servers to add by hand:
 
@@ -124,6 +131,24 @@ Remove servers the project does not use. Optional servers to add by hand:
 **Unresolved:** the debugging skills can drive a device through an `android-mcp` server that provides
 `mobile_*` tools. No server for this is configured yet; check package name, maintenance and license before
 adding one. Until then those skills fall back to `adb`.
+
+## Third-party skills
+
+These skills are vendored and modified to pass `validate.sh` (ASCII, US spelling, links to skills the
+harness does not ship replaced with official docs or removed). Each folder keeps the upstream `LICENSE`, and
+each `SKILL.md` opens with a provenance line naming the source commit and every change of substance. Where
+a community rule disagreed with official Kotlin docs, the rule was edited to match the docs.
+
+| Skill | Source | Commit | License |
+|-------|--------|--------|---------|
+| `kotlin-tooling-native-build-performance` | [Kotlin/kotlin-agent-skills](https://github.com/Kotlin/kotlin-agent-skills) (JetBrains, official) | `087f5689c1934135ed58718cdf524525e452b7e9` | Apache-2.0 |
+| `kmp-app-architecture`, `kmp-ios-build`, `kmp-testing-strategy`, `kmp-sheets-keyboard`, `kmp-strings-localization` | [filippkowalski/kmp-skills-by-filip](https://github.com/filippkowalski/kmp-skills-by-filip) (community) | `13211c14104ef03a25cbce0edd56f3b6ff21c2df` | MIT |
+
+Not vendored: Google's [android/skills](https://github.com/android/skills), because the `android-skills` MCP
+already serves them on demand (for example `jetpack-compose-performance`, `edge-to-edge`, `navigation-event`).
+
+To update a vendored skill, copy the new upstream file over it, reapply the changes listed in its provenance
+line, update the commit, and run `validate.sh`.
 
 ## Maintaining the harness
 

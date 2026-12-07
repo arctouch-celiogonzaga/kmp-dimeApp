@@ -52,7 +52,7 @@ Extract from the log:
 | Complexity | `LongMethod`, `LongParameterList`, `ComplexCondition`, `CyclomaticComplexMethod`, `NestedBlockDepth` | Extract functions, introduce a parameter object, use guard clauses / early return, flatten `when`. |
 | Smell | `MagicNumber`, `ReturnCount`, `TooGenericExceptionCaught`, `SwallowedException`, `ForbiddenComment` | Name the constant, reduce returns/extract, catch a specific exception, log/rethrow, resolve the TODO. |
 | Style/potential bugs | `UnusedPrivateMember`, `UnnecessaryLet`, `UnsafeCallOnNullableType` | Remove dead code, drop the redundant scope fn, replace `!!` with safe-call/guard. |
-| Compose (ruleset) | `Compose:ModifierMissing`, `Compose:ModifierReused`, `Compose:UnstableCollections`, `Compose:MutableParams` | Add/thread `modifier: Modifier = Modifier`, apply it once, use `ImmutableList`, make params immutable (`compose-performance.mdc`). |
+| Compose (ruleset) | `Compose:ModifierMissing`, `Compose:ModifierReused`, `Compose:UnstableCollections`, `Compose:MutableParams` | Add/thread `modifier: Modifier = Modifier`, apply it once, make params immutable (`compose-performance.mdc`). `UnstableCollections` is off in the harness config and meant only for projects with strong skipping off: if it fires with strong skipping on, ask the owner about the config; do not switch to `ImmutableList`. |
 
 Fix by addressing the construct. Reach for `@Suppress("RuleId")` **only** when the rule is a genuine
 false positive for this site - and then add a one-line comment stating *why*.

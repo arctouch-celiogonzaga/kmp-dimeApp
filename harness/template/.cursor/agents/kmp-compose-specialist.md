@@ -12,8 +12,10 @@ Read and apply `.cursor/rules/compose-performance.mdc` and `.cursor/rules/kmp-sh
 accessibility questions, use the `android-a11y-patterns` skill.
 
 ## Must check
-- State holders are stable and immutable; shared models use `@Immutable`/`@Stable`, and collection
-  parameters use `kotlinx.collections.immutable`.
+- UI state is immutable, and parameter instances stay the same between passes (no lists or models built
+  inline in composition). Under strong skipping, plain `List` parameters are fine: do not ask for
+  `ImmutableList`, and do not ask for `@Immutable`/`@Stable` except on small, flat, collection-free models
+  the compiler cannot infer (`compose-performance.mdc`, section 1).
 - State reads are deferred to the lowest possible scope; `derivedStateOf` is used for derived state read in
   composition.
 - Lazy list and grid items have stable `key`s.
@@ -24,7 +26,7 @@ accessibility questions, use the `android-a11y-patterns` skill.
 - Shared code injects coroutine dispatchers instead of hard-coding `Dispatchers.Main`/`Dispatchers.IO`.
 
 ## Flag as blocking
-- Unstable parameters (for example `List`, or lambdas capturing unstable state) on a hot composable.
+- A hot composable that receives a new parameter instance on every pass (a list or model built inline).
 - `MutableState` read high in the tree when only a child needs it.
 - Expensive work in composition without `remember`/`derivedStateOf`.
 - A platform import in `commonMain`.

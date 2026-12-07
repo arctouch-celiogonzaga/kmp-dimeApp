@@ -29,6 +29,9 @@ Authoritative sources:
 ## 2. `expect`/`actual`
 - Keep `expect`/`actual` surfaces small and pure. Prefer an interface plus injected implementations when the
   platform side needs dependencies or state.
+- Prefer `expect` functions and properties (factory functions) over `expect class`: expected and actual
+  classes are Beta, and an interface is easier to fake in tests. For choosing between `expect`/`actual`, an
+  injected interface and a Swift bridge, use the `kmp-app-architecture` skill.
 - Do not put recomposition-triggering logic inside `actual` implementations that allocate per frame.
 - Every `expect` declaration needs an `actual` in each target source set (`androidMain`, `iosMain`, and so
   on). Add the missing one rather than narrowing the targets.

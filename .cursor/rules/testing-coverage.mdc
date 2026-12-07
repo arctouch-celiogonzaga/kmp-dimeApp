@@ -136,7 +136,10 @@ libraries are platform-specific; their tests typically live in `androidMain`/`jv
 ### Conventions
 
 - Test naming: match the project's existing convention. If none, use backtick descriptive English sentences
-  (e.g. `` `method should <behavior> when <condition>` ``).
+  (e.g. `` `method should <behavior> when <condition>` ``). No commas in backtick names: Kotlin/Native
+  rejects them, so `commonTest` stops compiling for iOS while the JVM run stays green. (Confidence: Medium.
+  Reported by the community `kmp-testing-strategy` skill for kotlinc-native 2.4.10; not found in the
+  official docs.) See `kmp-testing-strategy` for running JVM and iOS test tasks side by side.
 - Structure: explicit arrange/act/assert markers; construct one client/repository/service instance per test.
 - Base test classes: check for existing base classes (e.g. `BaseApiTest`, `BaseNetworkTest`) in
   `common_tests_dir` or `jvm_tests_dir`. If found, inherit from them.

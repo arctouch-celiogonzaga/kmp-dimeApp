@@ -84,9 +84,10 @@ code-review-agent, then kmp-compose-specialist** (correctness and structure befo
 | Category | Skills |
 |----------|--------|
 | `quality/` | `install-quality-tooling`, `install-ktlint`, `install-detekt`, `install-android-lint`, `install-kover`, `install-konsist`, `fix-architecture-violation`, `code-review-agent` |
-| `testing/` | `kmp-viewmodel-test-generator`, `kmp-repository-test-generator`, `kmp-api-test-generator`, `android-instrumented-test-generator` |
+| `testing/` | `kmp-viewmodel-test-generator`, `kmp-repository-test-generator`, `kmp-api-test-generator`, `android-instrumented-test-generator`, `kmp-testing-strategy` |
 | `debugging/` | `android-debug`, `android-log-debug`, `android-crash-analysis`, `android-device-runtime`, `firebase-crashlytics`, `android-change-report` |
-| `ui/` | `android-a11y-patterns` |
+| `ui/` | `android-a11y-patterns`, `kmp-sheets-keyboard`, `kmp-strings-localization` |
+| `platform/` | `kmp-app-architecture`, `kmp-ios-build`, `kotlin-tooling-native-build-performance` |
 
 Run `code-review-agent` before presenting any code change.
 
@@ -102,6 +103,7 @@ token into the file.
 | **maestro** | Run and author Maestro UI flows | Maestro CLI installed |
 | **firebase** | Crashlytics and Remote Config | `firebase login` (see `firebase-crashlytics` skill) |
 | **android-skills** | On-demand Android guidance (for example `perfetto-trace-analysis`) | none |
+| **kotlinlang** | Official Kotlin and KMP documentation | none |
 
 Dime has no design files, so Figma is not configured. Production crashes for the iOS app go to Sentry (see
 `SENTRY.md`), not Crashlytics.

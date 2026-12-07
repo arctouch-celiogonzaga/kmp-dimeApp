@@ -13,29 +13,43 @@ Authoritative sources:
 - Performance overview - https://developer.android.com/topic/performance/overview
 - Compose API guidelines - https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md
 - Baseline Profiles - https://developer.android.com/topic/performance/baselineprofiles/overview
+- Strong skipping mode - https://developer.android.com/develop/ui/compose/performance/stability/strongskipping
+- Compose compiler options (Kotlin) - https://kotlinlang.org/docs/compose-compiler-options.html
+- Deep audits: Google's `jetpack-compose-performance` skill, served by the `android-skills` MCP
 
 The Compose phases are **Composition -> Layout -> Drawing**. Most performance work is about reducing
 work in Composition (recomposition) and deferring state reads to the latest phase that needs them.
 
-## 1. Stability - the foundation
+## 1. Stability and strong skipping
 
-Compose skips recomposition only when all inputs to a composable are *stable* and unchanged.
+Strong skipping is on by default since Kotlin 2.0.20. Every restartable composable can skip: Compose
+compares unstable parameters by instance (`===`) and stable parameters with `equals()`. Lambdas inside
+composables are remembered automatically.
 
-- Prefer immutable `data class`es for parameters. Annotate intentionally-stable types with `@Immutable`;
-  use `@Stable` for types whose public properties are observable and notify on change.
-- **Never** pass `List`/`Set`/`Map` (their implementations are unstable to the compiler). Use
-  `kotlinx.collections.immutable` (`ImmutableList`, `persistentListOf(...)`) instead.
-- Avoid passing unstable classes you don't own; wrap them in a stable, project-owned model.
+- Prefer immutable `data class`es with `val` properties for UI state. In a module built with the Compose
+  compiler, a class whose properties are all stable is inferred stable and needs no annotation.
+- Pass plain `List`/`Set`/`Map`. Never recommend replacing them with `ImmutableList` (or a stability
+  config entry) to "fix" stability: an unchanged `List` instance already skips by reference, while
+  `ImmutableList` forces an element-by-element `equals()` on every recomposition.
+- Add `@Immutable`/`@Stable` only to small, flat classes without collections that the compiler cannot
+  infer (for example, models from a module without the Compose compiler), that are recreated often with
+  equal values, and whose `equals()` is cheap. Never annotate models that hold collections or deep graphs.
+- Leave existing annotations alone, with one exception: remove `@Immutable`/`@Stable` from models that
+  feed a lazy layout with a large dataset or nested collections.
+- Skipping depends on instance identity for unstable types, so keep instances stable: build lists in the
+  state holder or in `remember`, not inline in composition.
 
 ```kotlin
-// Bad - List is unstable -> defeats skipping
-@Composable fun Items(items: List<Item>) { /* ... */ }
+// Bad - filter() builds a new list on every pass, so Items never skips
+Items(items = state.items.filter { it.visible })
 
-// Good
-@Composable fun Items(items: ImmutableList<Item>) { /* ... */ }
+// Good - the same instance is passed until state.items changes
+val visible = remember(state.items) { state.items.filter { it.visible } }
+Items(items = visible)
 ```
 
-Verify stability with the Compose compiler reports/metrics rather than guessing.
+Verify with the Compose compiler reports/metrics and a trace rather than guessing; for a deep audit, use
+`jetpack-compose-performance` through the `android-skills` MCP.
 
 ## 2. Defer state reads (read as late as possible)
 
@@ -130,7 +144,8 @@ recomposition loop. Compute, then write once.
 
 ## Compose anti-patterns (reject on sight)
 
-- Unstable params (`List`, lambdas capturing unstable state) on a hot composable.
+- New parameter instances on every pass of a hot composable (lists or models built inline in composition).
+- `ImmutableList` or `@Immutable`/`@Stable` added to collection-holding models to force skipping.
 - Reading high-frequency state in Composition instead of Layout/Draw.
 - `derivedStateOf` for a 1:1 mapping, or its absence for genuinely derived state.
 - Lazy list items without a stable `key`.
@@ -146,15 +161,16 @@ may live in `commonMain` (no Android APIs, `expect`/`actual`, injected dispatche
 `kmp-shared-code.mdc`.
 
 ### Stability across targets
-- Stability inference applies per compilation. Prefer explicit `@Immutable`/`@Stable` on shared models
-  so every target's Compose compiler treats them as skippable, instead of relying on inference that may
-  differ across targets.
-- Use `kotlinx.collections.immutable` (`ImmutableList`/`persistentListOf`) for collection params in shared
-  UI. Plain `List` is unstable on every target, not just Android.
+- Section 1 applies on every target: the same Compose compiler with strong skipping builds shared UI for
+  Android and iOS. Pass plain `List` in shared UI too.
+- Shared models in a module without the Compose compiler (for example a pure-Kotlin `shared` domain
+  module) are not inferred stable. Annotate them only if they are small, flat and collection-free, as in
+  section 1; otherwise rely on instance equality.
 
 ### Measurement
 - Compose compiler metrics/reports are produced per target. Validate stability on the Android target with
   the compiler reports; platform-render performance (iOS/desktop) is validated with each target's profiler.
 
 ### CMP anti-patterns (in addition to the list above)
-- Relying on stability inference for a shared model instead of annotating it `@Immutable`/`@Stable`.
+- Annotating a shared model that holds collections with `@Immutable`/`@Stable`, or swapping its `List`
+  for `ImmutableList`, to make it "stable on iOS".

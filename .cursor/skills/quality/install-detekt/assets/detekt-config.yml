@@ -266,8 +266,8 @@ Compose:
   RememberMissing:
     active: true
   UnstableCollections:
-    active: false # opt-in: enable ONLY if Compose strong skipping is disabled. Regardless,
-                  # compose-performance.mdc still requires ImmutableList for hot composables.
+    active: false # opt-in: enable ONLY if Compose strong skipping is disabled. With it on
+                  # (the default), plain List is fine; see compose-performance.mdc section 1.
   ViewModelForwarding:
     active: true
     # allowedStateHolderNames: .*ViewModel,.*Presenter

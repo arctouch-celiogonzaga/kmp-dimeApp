@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "managed": [
     ".cursor/agents/arch-guardian.md",
     ".cursor/agents/kmp-compose-specialist.md",
@@ -20,6 +20,17 @@
     ".cursor/skills/debugging/android-log-debug/SKILL.md",
     ".cursor/skills/debugging/firebase-crashlytics/SKILL.md",
     ".cursor/skills/debugging/firebase-crashlytics/references/setup.md",
+    ".cursor/skills/platform/kmp-app-architecture/LICENSE",
+    ".cursor/skills/platform/kmp-app-architecture/SKILL.md",
+    ".cursor/skills/platform/kmp-ios-build/LICENSE",
+    ".cursor/skills/platform/kmp-ios-build/SKILL.md",
+    ".cursor/skills/platform/kotlin-tooling-native-build-performance/LICENSE",
+    ".cursor/skills/platform/kotlin-tooling-native-build-performance/SKILL.md",
+    ".cursor/skills/platform/kotlin-tooling-native-build-performance/references/artifacts-and-targets.md",
+    ".cursor/skills/platform/kotlin-tooling-native-build-performance/references/caching-and-gradle.md",
+    ".cursor/skills/platform/kotlin-tooling-native-build-performance/references/experimental.md",
+    ".cursor/skills/platform/kotlin-tooling-native-build-performance/references/exports-and-generated-code.md",
+    ".cursor/skills/platform/kotlin-tooling-native-build-performance/scripts/audit-native-build.sh",
     ".cursor/skills/quality/code-review-agent/SKILL.md",
     ".cursor/skills/quality/fix-architecture-violation/SKILL.md",
     ".cursor/skills/quality/install-android-lint/SKILL.md",
@@ -44,12 +55,18 @@
     ".cursor/skills/testing/android-instrumented-test-generator/SKILL.md",
     ".cursor/skills/testing/kmp-api-test-generator/SKILL.md",
     ".cursor/skills/testing/kmp-repository-test-generator/SKILL.md",
+    ".cursor/skills/testing/kmp-testing-strategy/LICENSE",
+    ".cursor/skills/testing/kmp-testing-strategy/SKILL.md",
     ".cursor/skills/testing/kmp-viewmodel-test-generator/SKILL.md",
     ".cursor/skills/ui/android-a11y-patterns/README.md",
     ".cursor/skills/ui/android-a11y-patterns/SKILL.md",
     ".cursor/skills/ui/android-a11y-patterns/references/app-shell-patterns.md",
     ".cursor/skills/ui/android-a11y-patterns/references/compose-semantics.md",
     ".cursor/skills/ui/android-a11y-patterns/references/material-components.md",
-    ".cursor/skills/ui/android-a11y-patterns/references/testing.md"
+    ".cursor/skills/ui/android-a11y-patterns/references/testing.md",
+    ".cursor/skills/ui/kmp-sheets-keyboard/LICENSE",
+    ".cursor/skills/ui/kmp-sheets-keyboard/SKILL.md",
+    ".cursor/skills/ui/kmp-strings-localization/LICENSE",
+    ".cursor/skills/ui/kmp-strings-localization/SKILL.md"
   ]
 }

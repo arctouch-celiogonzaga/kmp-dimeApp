@@ -74,7 +74,7 @@ Report findings in this priority order; lead with blocking issues, never bury th
 - [ ] `ViewModel`s free of Android lifecycle types (`Context`/`Activity`/`Resources`/`Application`; not `AndroidViewModel`)?
 
 ### Compose (`compose-performance.mdc`) - if UI changed
-- [ ] Composable params stable (immutable types / `ImmutableList`)?
+- [ ] Composable params keep their instance between passes (no lists or models built inline in composition)? No `ImmutableList` or stability annotations added to collection-holding models (`compose-performance.mdc`, section 1)?
 - [ ] `modifier: Modifier = Modifier` first optional param, applied once to the root?
 - [ ] Lazy-list items have stable `key`s?
 - [ ] Expensive work `remember`ed; derived state via `derivedStateOf`; reads deferred where high-frequency?
