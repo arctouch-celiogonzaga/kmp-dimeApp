@@ -65,6 +65,7 @@ variables that `.cursor/mcp.json` reads and reload MCP servers in Cursor.
 | [`kotlin-clean-code`](template/.cursor/rules/kotlin-clean-code.mdc) | When relevant | Idiomatic Kotlin and semantic clean code |
 | [`architecture-konsist`](template/.cursor/rules/architecture-konsist.mdc) | When relevant | Layer boundaries and naming, verified by Konsist |
 | [`testing-coverage`](template/.cursor/rules/testing-coverage.mdc) | When relevant | Coverage policy and shared KMP test-generator conventions |
+| [`kmp-migration`](template/.cursor/rules/kmp-migration.mdc) | When relevant | Migration mode: ledger, status lifecycle, human gates, fixtures, port rules |
 
 ### Subagents (`.cursor/agents/`, all `readonly: true`)
 

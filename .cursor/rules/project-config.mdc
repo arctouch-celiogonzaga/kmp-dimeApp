@@ -33,6 +33,12 @@ ios_scheme: "dime"
 ios_tests_dir: "app/dimeTests"
 android_source_dir: ""                       # no native Android app
 
+# Migration artifacts (see kmp-migration.mdc)
+migration_ledger: "docs/migration/ledger.md"
+specs_dir: "docs/specs"
+fixtures_dir: "fixtures"
+decisions_dir: "docs/migration/decisions"
+
 ## Test-generator keys
 
 Used by `kmp-repository-test-generator`, `kmp-api-test-generator` and `kmp-viewmodel-test-generator`. Their

@@ -1,0 +1,97 @@
+---
+description: >-
+  Workflow for migrating a native iOS or Android app to Kotlin Multiplatform:
+  the migration ledger, the status lifecycle, done criteria per status, human
+  gates, shared fixtures and port rules. Use when porting source-app code, or
+  when writing or updating the ledger, a behavior spec, fixtures or a decision record.
+alwaysApply: false
+---
+
+# KMP Migration
+
+Applies when `project-config.mdc` sets `mode: "migration"`. Port behavior, not code: every source file moves
+through the same lifecycle, the ledger records where it is, and a human approves each gate.
+
+Paths come from `project-config.mdc`: `migration_ledger`, `specs_dir`, `fixtures_dir`, `decisions_dir` and
+the source-app keys (`ios_source_dir`, `ios_tests_dir`, `android_source_dir`). Stop and ask while one of them
+is unfilled.
+
+## 1. The ledger
+
+One row per source file of the native app, in a Markdown table at `migration_ledger`:
+
+```markdown
+| Source file | Lines | Area | Target | Spec | Fixtures | Kotlin | Status | PR | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| app/MyApp/Data/CurrencyConverter.swift | 176 | currency | commonMain | currency.md | currency/ | - | spec | #12 | |
+```
+
+- **Area:** a kebab-case name shared by files that are specified and ported together (`time-frames`).
+- **Target:** `commonMain`, `iosMain`, `androidMain`, `compose`, `stays-native` or `delete`. Module names
+  come from `project-config.mdc`. `stays-native` and `delete` need a reason in **Notes** (for example: widget
+  extension, platform-only SDK, dead code).
+- Paths in **Spec**, **Fixtures** and **Kotlin** are relative to `specs_dir`, `fixtures_dir` and the target
+  module; `-` means not yet.
+- Update the row in the same PR that changes its status. The ledger must match the source tree: no file
+  without a row, no row without a file.
+
+## 2. Status lifecycle
+
+`todo -> spec -> characterized -> ported -> parity -> switched -> removed`
+
+| Status | Done when | Gate |
+|--------|-----------|------|
+| `todo` | The row has an Area and a Target. | - |
+| `spec` | `<specs_dir>/<area>.md` exists; every rule cites `file:line`; business context gaps are listed. | Human approves the spec |
+| `characterized` | Fixtures in `<fixtures_dir>/<area>/` and a native test runner pass against the unchanged source app, in its CI. | Human reviews expected values |
+| `ported` | The Kotlin code at Target passes the same fixtures in `commonTest`. | - |
+| `parity` | The fixtures pass on every KMP target with equal, non-zero test counts. UI areas also pass a visual parity check with screenshots on both platforms. | - |
+| `switched` | The host app calls the Kotlin code; the native code is still present. | Human approves |
+| `removed` | The native code is deleted. | Human approves |
+
+- Move one step per PR and never skip a step. A row may move back (for example, parity fails) with a note.
+- `stays-native` rows stop at `spec`: specify only the data they read and write, so shared code keeps it valid.
+- `delete` rows go from `todo` to `removed` with human approval.
+
+## 3. Human gates
+
+Stop and ask; do not continue on your own:
+
+- Approving a spec, and any change to an expected value in a fixture.
+- Refactoring source-app code to make it testable. Do it in its own PR, protected by the existing tests.
+- A new dependency, Gradle plugin, SDK or version change, or the iOS integration method. Record the decision.
+- Changes to rules, `AGENTS.md` or CI.
+- Moving a row to `switched` or `removed`.
+
+## 4. Fixtures
+
+- One case per JSON file: `description`, `context`, `input`, `expected`.
+- Pin the environment in `context`: `timeZone`, `locale`, `firstWeekday`, `now`, and any app setting the code
+  reads (for example the main currency). Never depend on the machine's defaults.
+- Floating-point and money results: record the raw number and the formatted string in separate fields, so a
+  formatting difference fails on its own instead of hiding a calculation difference.
+- Generate expected values from the source app (a generation mode behind an environment variable); never write
+  them by hand from the spec. The native tests and Kotlin `commonTest` read the same files.
+
+## 5. Decision records
+
+One file per decision in `decisions_dir`, named `NNNN-short-title.md`, with Context, Options, Decision and
+Consequences. Required for each gate in section 3 and for every new `expect`/`actual` declaration.
+
+## 6. Port rules
+
+- Follow the approved spec and the fixtures, not a line-by-line translation of the source.
+- A port PR does not change the source app's behavior.
+- Do not fix a bug while porting. Flag it in the spec as a business context gap and port the current behavior
+  unless a human decides otherwise.
+- Dates in `commonMain` need a multiplatform date library; choosing one is a dependency gate. Format money and
+  numbers with platform formatters (see the `kmp-strings-localization` skill), never by string concatenation.
+- Shared-code rules still apply: `kmp-shared-code.mdc`, `compose-performance.mdc`, `testing-coverage.mdc`.
+
+## Anti-patterns (reject on sight)
+
+- A status change without its done criteria, or a skipped step.
+- Fixture expected values edited to make a port pass.
+- A port PR that also changes the source app.
+- A ledger that does not match the source tree.
+- A business rule invented to fill a gap in the spec.

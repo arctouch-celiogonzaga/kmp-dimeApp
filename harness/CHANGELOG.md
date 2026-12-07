@@ -3,6 +3,16 @@
 All notable changes to the KMP harness. Versions follow [Semantic Versioning](https://semver.org/).
 `install.sh` reads the version from the first release heading below.
 
+## [0.3.0] - 2026-12-07
+
+First step of the migration toolkit: the rule the migration skills will follow.
+
+### Added
+- `kmp-migration.mdc` (agent-requested): migration ledger format, status lifecycle
+  (`todo` to `removed`) with done criteria, human gates, shared fixture conventions, decision records and
+  port rules.
+- `project-config.mdc` seed: `migration_ledger`, `specs_dir`, `fixtures_dir` and `decisions_dir` keys.
+
 ## [0.2.0] - 2026-12-07
 
 Adds KMP and CMP skills from JetBrains and the community, and aligns Compose stability guidance with

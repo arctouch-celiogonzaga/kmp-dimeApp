@@ -30,6 +30,12 @@ ios_scheme: "{{IOS_SCHEME_OPTIONAL}}"                 # e.g. MyApp
 ios_tests_dir: "{{IOS_TESTS_DIR_OPTIONAL}}"           # e.g. app/MyAppTests
 android_source_dir: "{{ANDROID_SOURCE_DIR_OPTIONAL}}" # e.g. legacy-android/app
 
+# Migration artifacts (see kmp-migration.mdc)
+migration_ledger: "{{MIGRATION_LEDGER_OPTIONAL}}"     # e.g. docs/migration/ledger.md
+specs_dir: "{{SPECS_DIR_OPTIONAL}}"                   # e.g. docs/specs
+fixtures_dir: "{{FIXTURES_DIR_OPTIONAL}}"             # e.g. fixtures
+decisions_dir: "{{DECISIONS_DIR_OPTIONAL}}"           # e.g. docs/migration/decisions
+
 ## Test-generator keys
 
 Used by `kmp-repository-test-generator`, `kmp-api-test-generator` and `kmp-viewmodel-test-generator`. Their

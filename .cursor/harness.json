@@ -1,11 +1,12 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "managed": [
     ".cursor/agents/arch-guardian.md",
     ".cursor/agents/kmp-compose-specialist.md",
     ".cursor/agents/test-coverage-guardian.md",
     ".cursor/rules/architecture-konsist.mdc",
     ".cursor/rules/compose-performance.mdc",
+    ".cursor/rules/kmp-migration.mdc",
     ".cursor/rules/kmp-shared-code.mdc",
     ".cursor/rules/kotlin-clean-code.mdc",
     ".cursor/rules/testing-coverage.mdc",
