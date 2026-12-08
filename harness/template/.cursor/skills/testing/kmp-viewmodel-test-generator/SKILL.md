@@ -40,7 +40,7 @@ Any key set to `auto` MUST be resolved by inspecting the repository (see step 2)
 
 ## Hard constraints
 
-- Generate tests only inside `common_tests_dir`, or inside `jvm_tests_dir` when the source-set placement rule requires it.
+- Generate tests only inside `common_tests_dir`, or inside `jvm_tests_dir` when the source-set placement in `testing-coverage.mdc` requires it.
 - Target ViewModel/state-holder code in `common_main_dir` and `viewmodel_dir`.
 - Do not create UI or instrumented tests.
 - Do not alter production code unless the user gives explicit confirmation.
@@ -48,43 +48,16 @@ Any key set to `auto` MUST be resolved by inspecting the repository (see step 2)
 - Use only APIs compatible with the target source set (no Android/JVM-only APIs in `commonTest`).
 - Write all output in English (US).
 
-## Source-set placement rule
-
-- Prefer `common_tests_dir` (`commonTest`) when the state-holder code lives in `commonMain` AND every chosen test dependency is multiplatform-compatible (`kotlin.test`, `kotlinx-coroutines-test`, Turbine, Mokkery, fakes).
-- Use `jvm_tests_dir` (`jvmTest`) when the code under test or required test dependency is JVM/Android-only (for example `androidx.lifecycle.ViewModel`, `LiveData`, `SavedStateHandle`, `InstantTaskExecutorRule`, or `io.mockk:mockk`).
-- If `jvm_tests_dir` is required by this rule but not configured, stop and ask for confirmation before generating tests.
-
 ## Workflow
 
-### 0) Version Catalog & Dependency Audit (Mandatory)
+### 0) Shared setup
 
-Before analyzing any code or generating any test, you MUST inspect the project's dependency tree to determine the exact versions of the tools in use:
-1. Read `gradle/libs.versions.toml` if it exists. This is the primary source of truth.
-2. Scan root and module-level `build.gradle.kts` files.
-3. Extract and pin the exact major/minor versions of:
-   - Test Framework (`kotlin.test`, JUnit 5, or Kotest)
-   - Mocking Library (Mokkery vs MockK)
-   - Coroutines & Flow Test Libraries (`kotlinx-coroutines-test` version)
-   - Turbine (`app.cash.turbine`) if present
-   - Coverage Tool (Kover version)
-4. Adapt all generated imports, annotations, and test builders to match these resolved versions exactly. Never use deprecated APIs or newer APIs not supported by the resolved versions.
-
-### Onboarding & Missing Library Protocol (Interactive)
-If any required library (such as Mokkery, Turbine, or a quality tool like Kover/Detekt) is **not installed** in the project:
-1. **Do NOT silently modify build files.**
-2. **Proactive Installation Prompt:** Ask the user if they would like you to install the missing library. If they agree, write the required dependency/plugin declarations to `libs.versions.toml` and `build.gradle.kts` automatically.
-3. **Graceful Fallbacks (If Declined or Skipped):**
-   - **Mokkery / MockK:** Fall back to generating clean, hand-written **Fakes** (which require zero external dependencies).
-   - **Turbine:** Fall back to manual background collection of `StateFlow`/`SharedFlow` into a list with explicit collection-job cancellation.
+Before anything else, read [the shared setup](../references/kmp-test-generator-setup.md) and run its
+dependency audit (section 1) and missing-library protocol (section 2).
 
 ### 1) Load and validate configuration
 
-1. Read `.cursor/rules/project-config.mdc`.
-2. Resolve paths from config values; `project_root` is expected to be repo-relative (e.g. `.`). Treat committed machine-specific absolute paths (e.g. `/Users/<name>/...`) as config smell and prefer the repo-relative root.
-3. Resolve module test target: use `gradle_module_path` when present; otherwise derive from `kmp_module_dir`.
-4. Validate that `viewmodel_dir` and `common_main_dir` exist.
-5. Check if `common_tests_dir` exists. If it does not exist, derive its path by replacing `Main` with `Test` in the `common_main_dir` path (e.g., `src/commonMain` -> `src/commonTest`) and proactively offer to create it.
-6. If any required path is missing or ambiguous and cannot be derived, stop and ask for confirmation.
+Run section 3 of the shared setup. The target directory for this skill is `viewmodel_dir`.
 
 ### 2) Detect the current implementation in the repo (mandatory)
 
@@ -175,14 +148,8 @@ Apply these rules:
 
 ### 6) Handle crashes discovered in production code
 
-When edge-case analysis reveals a real crash in production code:
-
-1. Do NOT silently change production code.
-2. Surface the crash explicitly: file, line, exception, triggering scenario.
-3. Offer two paths and let the user choose. **Recommend the first.**
-   - **Fix + verify (recommended):** harden production so failures are represented as an `Error` state/effect instead of throwing (for example `firstOrNull()`, guard indices, null-safe mapping), then assert `Error` state/effect in tests.
-   - **Pin current behavior (last resort):** only when the user declines the fix. Add regression with `assertFailsWith`, documented as temporary until production is fixed.
-4. Do NOT codify crashes as expected behavior by default.
+Run section 4 of the shared setup. After the fix, assert the `Error` state or effect the state holder
+exposes.
 
 ## Test templates
 
@@ -379,23 +346,14 @@ import io.mockk.mockk
 
 ## Quality checklist
 
-- [ ] Tests are created only in `common_tests_dir` (or `jvm_tests_dir` per placement rule).
-- [ ] No UI/instrumented tests were generated.
-- [ ] No production code was changed (unless explicitly confirmed).
-- [ ] Correct source set chosen (`commonTest` vs `jvmTest`) for code and dependencies.
-- [ ] No Android/JVM-only API is used in `commonTest`.
-- [ ] State holder, effect mechanism, framework, and doubles strategy were detected/confirmed before generation.
-- [ ] No DI containers used; class under test instantiated directly.
-- [ ] Arrange-Act-Assert is explicit.
-- [ ] Initial state and `init {}` behavior are asserted.
-- [ ] Ordered state transitions are asserted (not only terminal value).
-- [ ] State assertions use value equality, not referential identity.
-- [ ] One-off effects: collector subscribed BEFORE action; exactly-once behavior asserted when required.
-- [ ] Interaction checks assert argument forwarding/routing (no shallow no-arg delegation tests).
-- [ ] Crash-prone constructs have edge-case tests; discovered crashes are not codified as expected by default.
-- [ ] Turbine or manual collection is used without hanging collectors.
-- [ ] Generated tests were run and pass.
-- [ ] Any missing dependency/ambiguity was escalated with a confirmation request.
+A final pass over the generated files. The rules themselves are in the workflow above.
+
+- [ ] Files are only in the chosen test source set, with no Android/JVM-only API in `commonTest`; no production or build file changed without confirmation.
+- [ ] Initial state, `init {}` behavior and the ordered transitions of every action are asserted, not only the terminal state.
+- [ ] No false-positive assertions: state compared by value, one-off effect collectors subscribed before the action, no collector left hanging.
+- [ ] Discovered crashes are flagged, not pinned with `assertFailsWith` by default.
+- [ ] The generated tests were run and pass.
+- [ ] Missing dependencies and ambiguities were escalated, not assumed.
 
 ## Ambiguity protocol
 

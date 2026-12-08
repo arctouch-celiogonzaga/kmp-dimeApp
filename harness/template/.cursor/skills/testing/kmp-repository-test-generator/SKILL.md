@@ -38,31 +38,14 @@ Expected config keys:
 
 ## Workflow
 
-### 0) Version Catalog & Dependency Audit (Mandatory)
+### 0) Shared setup
 
-Before analyzing any code or generating any test, you MUST inspect the project's dependency tree to determine the exact versions of the tools in use:
-1. Read `gradle/libs.versions.toml` if it exists. This is the primary source of truth.
-2. Scan root and module-level `build.gradle.kts` files.
-3. Extract and pin the exact major/minor versions of:
-   - Test Framework (kotlin.test or JUnit 5)
-   - Mocking Library (Mokkery vs MockK)
-   - Coroutines & Flow Test Libraries (kotlinx-coroutines-test version)
-   - Coverage Tool (Kover version)
-4. Adapt all generated imports, annotations, and test builders to match these resolved versions exactly. Never use deprecated APIs or newer APIs not supported by the resolved versions.
-
-### Onboarding & Missing Library Protocol (Interactive)
-If any required library (such as a mocking library like Mokkery, or a quality tool like Kover/Detekt) is **not installed** in the project:
-1. **Do NOT silently modify build files.**
-2. **Proactive Installation Prompt:** Ask the user if they would like you to install the missing library. If they agree, write the required dependency/plugin declarations to `libs.versions.toml` and `build.gradle.kts` automatically.
-3. **Graceful Fallbacks (If Declined or Skipped):**
-   - **Mokkery / MockK:** Fall back to generating clean, hand-written **Fakes** (which require zero external dependencies).
+Before anything else, read [the shared setup](../references/kmp-test-generator-setup.md) and run its
+dependency audit (section 1) and missing-library protocol (section 2).
 
 ### 1) Load and validate configuration
 
-1. Read `.cursor/rules/project-config.mdc`.
-2. Resolve paths from config values; `project_root` is expected to be repo-relative (e.g. `.`). Treat any committed machine-specific absolute path (e.g. `/Users/<name>/...`) as a config smell and prefer the repo-relative root.
-3. Validate that `repository_dir`, `common_main_dir`, and `common_tests_dir` exist.
-4. If a required path is missing or ambiguous, stop and ask for confirmation.
+Run section 3 of the shared setup. The target directory for this skill is `repository_dir`.
 
 ### 2) Detect project testing patterns
 
@@ -145,14 +128,8 @@ Apply these rules:
 
 ### 6) Handle crashes discovered in production code
 
-When edge-case analysis reveals a real crash in production code:
-
-1. Do NOT silently change production code. The constraint "do not alter production code without explicit confirmation" wins.
-2. Surface the crash explicitly to the user: the file, the line, the exception, and the triggering scenario.
-3. Offer two paths and let the user choose. **Recommend the first.**
-   - **Fix + verify (recommended):** harden production so the failure flows through the project's Result/Resource error channel instead of throwing (e.g. `firstOrNull()` instead of `first()`, guard `index != -1`, handle/ignore orphan children), then write the test asserting the project's `Error` result is emitted. Repositories should not throw for recoverable network/data issues - propagating failures via Result is the architecture contract.
-   - **Pin current behavior (last resort):** only when the user declines the fix. Add a regression test using `assertFailsWith<...> { ... }` that documents the crash, with a comment stating it guards a known bug and must be updated to assert the emitted `Error` result once production is fixed.
-4. Do NOT codify a crash as expected behavior by default. If the user does not respond, leave the crash flagged in the summary with the recommended fix; only add the `assertFailsWith` pin if explicitly asked, and never present it as normal happy/error-path coverage.
+Run section 4 of the shared setup. A typical repository fix also skips orphan children. After the fix,
+assert that the project's Result/Resource `Error` is emitted.
 
 ## Test template
 
@@ -265,26 +242,14 @@ import kotlin.test.assertFailsWith
 
 ## Quality checklist
 
-- [ ] Tests are created only in `common_tests_dir`.
-- [ ] No UI/instrumented tests were generated.
-- [ ] No production code was changed (unless explicitly confirmed).
-- [ ] Naming uses backtick descriptive English sentences (not `deveX_quandoY`).
-- [ ] Arrange-Act-Assert is explicit and readable (`// arrange` / `// act` / `// assert`).
-- [ ] Happy path is present for EVERY public method.
-- [ ] Every conditional branch is exercised (filter pass + drop, null + non-null params).
-- [ ] Failures, exceptions, empty/null, mapping, and Result/Resource are covered.
-- [ ] Result/Resource assertions use concrete generic types (e.g. `Success<List<DomainModel>>`), never wildcards (`List<*>`).
-- [ ] Captured request/query objects are unwrapped with `requireNotNull` before asserting fields; no `assertEquals(null, captured?.field)` false-positive assertions.
-- [ ] Nested/secondary call error paths (inside `flatMapMerge`/`scan`) are covered.
-- [ ] Crash-prone constructs (`first()`/index lookups/`!!`) have edge-case tests, and any real crash was flagged per the crash protocol. Discovered crashes are NOT codified as expected via `assertFailsWith` by default - the recommended path asserts the emitted `Error` result after hardening.
-- [ ] Interaction validations are present when behavior requires them.
-- [ ] No shallow no-arg delegation tests (pure `verify { x() }` with no args/branch/return/state); delegation tests assert argument forwarding or routing.
-- [ ] State assertions use `assertEquals` (value), not referential identity, when the SUT rebuilds the `Result`/wrapper.
-- [ ] No-buffer/replay-0 `MutableSharedFlow` emissions are collected by a subscriber registered BEFORE the emit.
-- [ ] No Android/JVM-only API is used in shared tests.
-- [ ] Test style matches existing project conventions.
-- [ ] Generated tests were run and pass.
-- [ ] Any ambiguity was escalated with a confirmation request.
+A final pass over the generated files. The rules themselves are in the workflow above.
+
+- [ ] Files are only in `common_tests_dir`; no production or build file changed without confirmation.
+- [ ] Every public method has a happy-path test, and every branch from step 3, item 5 (including nested `flatMapMerge`/`scan` error paths) has one.
+- [ ] No false-positive assertions: no wildcard generics, no `assertEquals(null, captured?.field)`, no identity checks on rebuilt wrappers, replay-0 collectors subscribed before the emit.
+- [ ] Discovered crashes are flagged, not pinned with `assertFailsWith` by default.
+- [ ] The generated tests were run and pass.
+- [ ] Missing dependencies and ambiguities were escalated, not assumed.
 
 ## Ambiguity protocol
 
