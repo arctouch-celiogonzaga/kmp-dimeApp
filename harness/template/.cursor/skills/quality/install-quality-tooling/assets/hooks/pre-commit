@@ -1,0 +1,35 @@
+#!/bin/sh
+# =============================================================================
+# Pre-commit hook (REFERENCE) - run ktlint on staged Kotlin before committing.
+# -----------------------------------------------------------------------------
+# CI-agnostic: this is a local Git hook, independent of any CI platform.
+#
+# Install (pick one):
+#   - Copy to .git/hooks/pre-commit and: chmod +x .git/hooks/pre-commit
+#   - Or track a hooks dir and run: git config core.hooksPath <dir>
+#
+# Adapt the ktlint invocation to your setup. Two common options are shown;
+# keep ONE. Formatting is owned by ktlint (see the root .editorconfig).
+# =============================================================================
+
+set -eu
+
+# Only Kotlin / Kotlin-script files staged for commit.
+staged="$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.kts?$' || true)"
+[ -z "$staged" ] && exit 0
+
+echo "pre-commit: checking Kotlin formatting with ktlint..."
+
+# --- Option A: ktlint-gradle plugin (whole project; simplest, slower) --------
+status=0
+./gradlew --quiet ktlintCheck || status=$?
+# --- Option B: ktlint CLI on staged files only (faster; needs ktlint on PATH)
+# echo "$staged" | xargs ktlint --relative
+# status=$?
+
+if [ "${status:-0}" -ne 0 ]; then
+  echo "pre-commit: ktlint found issues. Run './gradlew ktlintFormat' (or 'ktlint --format'), re-stage, and commit again." >&2
+  exit "$status"
+fi
+
+exit 0

@@ -1,0 +1,50 @@
+---
+description: >-
+  Rules for Kotlin Multiplatform shared code: commonMain purity, expect/actual,
+  and multiplatform coroutines. Auto-attached to files under src/commonMain.
+globs: "**/src/commonMain/**"
+alwaysApply: false
+---
+
+# KMP Shared Code
+
+Code in `commonMain` compiles for every target (Android, iOS, and any others the project declares). It must
+only use APIs that exist on all of them. Compose performance rules for shared UI are in
+`compose-performance.mdc`.
+
+Authoritative sources:
+- Kotlin Multiplatform project structure - https://kotlinlang.org/docs/multiplatform/multiplatform-discover-project.html
+- Expected and actual declarations - https://kotlinlang.org/docs/multiplatform/multiplatform-expect-actual.html
+
+## 1. `commonMain` purity
+- Shared code in `commonMain` must not import Android framework APIs (`android.*`) or Android-only AndroidX
+  libraries (for example `androidx.activity.*`). `androidx.compose.*` from Compose Multiplatform is allowed.
+  Check that any other AndroidX artifact publishes a multiplatform variant before using it.
+- Do not import Apple frameworks (`platform.UIKit.*`, `platform.Foundation.*`) in `commonMain`; they belong
+  in `iosMain`.
+- Anything platform-specific (haptics, system UI, file access, fonts, keychain, notifications) goes behind
+  `expect`/`actual`, or behind an interface in `commonMain` with platform implementations injected at the
+  edge.
+
+## 2. `expect`/`actual`
+- Keep `expect`/`actual` surfaces small and pure. Prefer an interface plus injected implementations when the
+  platform side needs dependencies or state.
+- Prefer `expect` functions and properties (factory functions) over `expect class`: expected and actual
+  classes are Beta, and an interface is easier to fake in tests. For choosing between `expect`/`actual`, an
+  injected interface and a Swift bridge, use the `kmp-app-architecture` skill.
+- Do not put recomposition-triggering logic inside `actual` implementations that allocate per frame.
+- Every `expect` declaration needs an `actual` in each target source set (`androidMain`, `iosMain`, and so
+  on). Add the missing one rather than narrowing the targets.
+
+## 3. State holders and coroutines in shared code
+- Keep UI state holders (`StateFlow<UiState>` exposed immutably) in `commonMain` so they are reused across
+  targets; do not duplicate them per platform.
+- Use `kotlinx.coroutines` (multiplatform) APIs only. Do not hard-code `Dispatchers.Main` or
+  `Dispatchers.IO` in shared code; inject a dispatcher so tests and each target can supply their own.
+
+## Anti-patterns (reject on sight)
+- `android.*` or `platform.*` import inside `commonMain`.
+- Platform branching via runtime `if (Platform.isAndroid)` instead of `expect`/`actual` or an injected
+  implementation.
+- Hard-coding `Dispatchers.Main`/`Dispatchers.IO` in shared code instead of injecting a dispatcher.
+- Copying a state holder into `androidMain` and `iosMain` instead of sharing it.

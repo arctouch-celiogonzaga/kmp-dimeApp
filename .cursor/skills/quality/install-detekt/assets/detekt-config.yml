@@ -1,0 +1,276 @@
+# =============================================================================
+# Detekt master config - Android AI Quality Harness
+# -----------------------------------------------------------------------------
+# Schema: this file targets the detekt 1.x config schema (e.g. `build > maxIssues`). detekt 2.x
+# changed/removed some keys - match the schema to the detekt version installed in YOUR project
+# (detect via the version catalog / build files), then verify keys with `./gradlew detekt`.
+# Do not pin a detekt version here. Reference: https://detekt.dev
+#
+# Compose rules (the `Compose:` ruleset below) require the community plugin:
+#   detektPlugins("io.nlopez.compose.rules:detekt:<version>")
+#   https://mrmans0n.github.io/compose-rules/detekt/
+# Remove the `Compose:` block if that plugin is not on the detekt classpath.
+#
+# DIVISION OF LABOR - detekt owns the Compose SEMANTIC rules (the `Compose:` block
+# + the Compose-aware tuning of native rules below). ktlint (.editorconfig) owns
+# only FORMATTING. Do NOT also enable the compose-rules ktlint ruleset, or every
+# Compose check would run twice (duplicate findings). Pick one engine; here it is detekt.
+# =============================================================================
+
+build:
+  maxIssues: 0          # corporate gate: fail the build on any finding
+  excludeCorrectable: false
+
+config:
+  validation: true
+  warningsAsErrors: false
+  checkExhaustiveness: false
+
+processors:
+  active: true
+
+console-reports:
+  active: true
+
+output-reports:
+  active: true
+
+# -----------------------------------------------------------------------------
+# Complexity - keep methods/classes small and readable
+# -----------------------------------------------------------------------------
+complexity:
+  active: true
+  CognitiveComplexMethod:
+    active: true
+    threshold: 15
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 15
+    ignoreSingleWhenExpression: true
+    ignoreSimpleWhenEntries: true
+  LongMethod:
+    active: true
+    threshold: 60
+  LongParameterList:
+    active: true
+    functionThreshold: 6
+    constructorThreshold: 7
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable'] # exempt @Composable functions (wider signatures by convention)
+  NestedBlockDepth:
+    active: true
+    threshold: 4
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 20
+    thresholdInClasses: 20
+    thresholdInInterfaces: 20
+    ignoreOverridden: true
+    ignoreDeprecated: true
+    # @Preview AND multipreview annotations don't add real complexity. Add project-specific custom
+    # multipreviews as needed.
+    ignoreAnnotatedFunctions: ['Preview', 'PreviewLightDark', 'PreviewScreenSizes', 'PreviewFontScale', 'PreviewDynamicColors']
+  ComplexCondition:
+    active: true
+    threshold: 4
+  LargeClass:
+    active: true
+    threshold: 600
+
+# -----------------------------------------------------------------------------
+# Code smells & potential bugs
+# -----------------------------------------------------------------------------
+potential-bugs:
+  active: true
+  UnsafeCallOnNullableType:
+    active: true
+  UnsafeCast:
+    active: true
+  CastToNullableType:
+    active: true
+  ImplicitDefaultLocale:
+    active: true
+  LateinitUsage:
+    active: true
+    ignoreOnClassesPattern: '.*Test.*'
+    ignoreAnnotated: ['Inject'] # field injection (@Inject lateinit var) is a valid DI pattern
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: true
+  SwallowedException:
+    active: true
+  ThrowingExceptionsWithoutMessageOrCause:
+    active: true
+
+style:
+  active: true
+  MagicNumber:
+    active: true
+    ignoreNumbers: ['-1', '0', '1', '2']
+    ignoreHashCodeFunction: true
+    ignoreEnums: true
+    ignoreAnnotation: true
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  ForbiddenComment:
+    active: true
+    comments:
+      - reason: 'Resolve or ticket before merge'
+        value: 'TODO:'
+      - reason: 'Resolve or ticket before merge'
+        value: 'FIXME:'
+  # Formatting is owned by ktlint (.editorconfig). Disable detekt's format-overlapping rules so the same
+  # check does not run on both engines.
+  MaxLineLength:
+    active: false
+  NewLineAtEndOfFile:
+    active: false
+  ReturnCount:
+    active: true
+    max: 3
+    excludeGuardClauses: true
+  UnusedPrivateMember:
+    active: true
+    # @Preview AND multipreview composables look "unused" to detekt. Add project-specific custom multipreviews.
+    ignoreAnnotated: ['Preview', 'PreviewLightDark', 'PreviewScreenSizes', 'PreviewFontScale', 'PreviewDynamicColors']
+  UnusedPrivateProperty:
+    active: true
+  UnnecessaryAbstractClass:
+    active: true
+  UnnecessaryLet:
+    active: true
+  WildcardImport:
+    active: true
+    excludeImports: ['java.util.*']
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - reason: 'Use a logger, not stdout'
+        value: 'kotlin.io.println'
+      - reason: 'Use a logger, not stdout'
+        value: 'kotlin.io.print'
+
+naming:
+  active: true
+  ClassNaming:
+    active: true
+    classPattern: '[A-Z][A-Za-z0-9]*'
+  FunctionNaming:
+    active: true
+    functionPattern: '[a-z][A-Za-z0-9]*'
+    excludeClassPattern: '$^'
+    ignoreAnnotated: ['Composable'] # Composables are PascalCase by convention
+  VariableNaming:
+    active: true
+    variablePattern: '[a-z][A-Za-z0-9]*'
+  TopLevelPropertyNaming:
+    active: true
+    # Compose guideline: top-level constants like `val FooPadding = 16.dp` use PascalCase.
+    # Pattern widened from the default '[A-Z][_A-Z0-9]*' per detekt Compose docs.
+    constantPattern: '[A-Z][A-Za-z0-9]*'
+  PackageNaming:
+    active: true
+    packagePattern: '[a-z]+(\.[a-z][A-Za-z0-9]*)*'
+
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+  SuspendFunWithFlowReturnType:
+    active: true
+  InjectDispatcher:
+    active: true
+
+comments:
+  active: true
+  AbsentOrWrongFileLicense:
+    active: false
+  UndocumentedPublicClass:
+    active: false # enable only on `api`/published modules
+  UndocumentedPublicFunction:
+    active: false
+
+# -----------------------------------------------------------------------------
+# Jetpack Compose - requires io.nlopez.compose.rules:detekt on the classpath
+# https://mrmans0n.github.io/compose-rules/
+# -----------------------------------------------------------------------------
+Compose:
+  active: true
+  ComposableAnnotationNaming:
+    active: true
+  ComposableNaming:
+    active: true
+    # allowedComposableFunctionNames: .*Presenter,.*MoleculePresenter
+  ComposableParamOrder:
+    active: true
+  CompositionLocalAllowlist:
+    active: true
+    # allowedCompositionLocals: LocalSomething,LocalSomethingElse
+  CompositionLocalNaming:
+    active: true
+  ContentEmitterReturningValues:
+    active: true
+    # contentEmitters: MyComposable,MyOtherComposable
+  ContentTrailingLambda:
+    active: true
+  ContentSlotReused:
+    active: true
+  DefaultsVisibility:
+    active: true
+  LambdaParameterEventTrailing:
+    active: true
+  LambdaParameterInRestartableEffect:
+    active: true
+  Material2:
+    active: false # opt-in: enable to forbid Material 2 APIs (e.g. during/after an M3 migration)
+    # allowedFromM2: icons.Icons,TopAppBar
+  ModifierClickableOrder:
+    active: true
+  ModifierComposed:
+    active: true
+  ModifierMissing:
+    active: true
+    # checkModifiersForVisibility: only_public # only_public | public_and_internal | all
+  ModifierNaming:
+    active: true
+  ModifierNotUsedAtRoot:
+    active: true
+  ModifierReused:
+    active: true
+  ModifierWithoutDefault:
+    active: true
+  MultipleEmitters:
+    active: true
+  MutableParams:
+    active: true
+  MutableStateAutoboxing:
+    active: true
+  MutableStateParam:
+    active: true
+  ParameterNaming:
+    active: true
+    # allowedLambdaParameterNames: onSizeChanged,onGloballyPositioned
+  PreviewAnnotationNaming:
+    active: true
+  PreviewNaming:
+    active: false # opt-in: enforce a Preview naming strategy (suffix/prefix/anywhere)
+    # previewNamingStrategy: suffix
+  PreviewPublic:
+    active: true
+  RememberContentMissing:
+    active: true
+  RememberMissing:
+    active: true
+  UnstableCollections:
+    active: false # opt-in: enable ONLY if Compose strong skipping is disabled. With it on
+                  # (the default), plain List is fine; see compose-performance.mdc section 1.
+  ViewModelForwarding:
+    active: true
+    # allowedStateHolderNames: .*ViewModel,.*Presenter
+  ViewModelInjection:
+    active: true
+    # viewModelFactories: hiltViewModel,potatoViewModel

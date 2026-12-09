@@ -1,0 +1,170 @@
+---
+description: >-
+  Test-coverage policy for the harness, enforced with a coverage tool (Kover or JaCoCo). Coverage is a
+  SIGNAL, not a goal. Targets 80% across testable layers, with mandatory exclusions and explicit
+  anti-gaming rules. Agent-requested (not auto-attached on every Kotlin file). Pairs with the
+  test-generator skills and holds their shared KMP conventions.
+alwaysApply: false
+---
+
+# Test Coverage Policy (Kover / JaCoCo)
+
+Reference sources: Kotlinx Kover - https://github.com/Kotlin/kotlinx-kover; JaCoCo - https://www.jacoco.org/jacoco/
+
+Coverage measures *which code ran during tests* - it does **not** measure whether the tests assert real
+behavior. This policy uses coverage as a guardrail against untested code paths while explicitly refusing to
+let the percentage become the objective.
+
+> **The coverage tool is interchangeable - this policy is tool-agnostic.** The principles below apply equally
+> to **Kover** (the reference implementation in this harness) and **Jacoco** (common in legacy/large or
+> convention-plugin projects). Detect which the consuming project already uses (e.g. a `jacoco` plugin /
+> `JacocoReport` tasks, often via a buildSrc convention plugin, vs the `org.jetbrains.kotlinx.kover` plugin)
+> and apply the same bounds, exclusions, and anti-gaming rules to whichever is installed. In practice many
+> projects use **Jacoco or no coverage tool at all** - so never assume Kover is present, and prefer the tool
+> the project already has over introducing a second one.
+
+## First principle - coverage is a signal, not a goal
+
+- A green coverage number with weak assertions is **worse** than a lower number with strong ones.
+- Never add a test whose only purpose is to raise the percentage (calling code without meaningful
+  assertions). That is the tautological anti-pattern the testing rules already forbid.
+- When fixing a bug, the requirement is a **regression test that reproduces the failure**, not a coverage bump.
+
+## Coverage targets (aim high; gatekeeping is tooling-side)
+
+Aim for the **maximum meaningful coverage** on every testable layer - the default target is **80% across
+`domain`, `data`, and `presentation`**. This policy does **not** gatekeep on a number; the build/CI tooling
+owns the gate. So push for the highest coverage you can, but only with tests that assert real behavior (see
+the anti-gaming rules) - never manufacture tests just to reach the number.
+
+| Layer | Line coverage target | Notes |
+|---|---|---|
+| `domain` | 80% | Pure logic, cheap to test, highest value. |
+| `data` (repositories, mappers) | 80% | Behavior + mapping + error paths. |
+| `presentation` (ViewModels / state holders) | 80% | State/reducer logic; exclude pure UI. |
+| Compose UI / `*Screen` / `*Route` | no gate (report only) | Verified via screenshot/UI tests, not line coverage. |
+
+> **How Kover actually enforces this (confirm the DSL against your installed Kover version).** A verification `rule`
+> checks ONE bound against a `GroupingEntityType` of `APPLICATION` (default), `CLASS`, or `PACKAGE` -
+> Kover has **no concept of an architectural "layer".** So the per-layer numbers above are *policy
+> targets*, enforced by one of:
+> - **Per-module bounds (preferred):** if `domain`/`data`/`presentation` are separate Gradle modules,
+>   set the matching `minBound` in each module's `kover { reports { verify { rule { minBound(n) } } } }`.
+> - **Single total gate + per-package report:** enforce one total `minBound` (e.g. 80) and
+>   use `GroupingEntityType.PACKAGE` / the HTML report to watch per-package numbers.
+> - **Filtered rules:** scope a rule to specific classes/packages via report `includes`/`excludes`.
+>
+> Do not claim Kover enforces different bounds per layer in a single-module project - it does not without
+> per-module config or filtered rules.
+
+- On **first adoption** of a legacy module: start **report-only** (or set the bound to the *current*
+  measured value) and ratchet up over time. Do not block the build on day one.
+- Bounds default to line coverage (`CoverageUnit.LINE`) and `COVERED_PERCENTAGE`. Do not chase
+  branch/instruction coverage globally; apply it selectively.
+
+## KMP coverage scope (important)
+
+Kover **only measures JVM targets** - code outside the `common` and JVM source sets (iOS, native, JS)
+is ignored, so coverage for non-JVM tests is not collected. For a mixed Android+JVM KMP module, Kover
+creates per-build-variant report variants plus a `jvm` variant; verification tasks take the variant
+suffix (`koverVerifyDebug`, `koverVerify` for total). Do not present a KMP coverage number as covering
+iOS/native.
+
+## Mandatory exclusions (don't measure glue/generated code)
+
+Exclude from coverage so the number reflects real, testable logic:
+
+- Generated code: `*.BuildConfig`, `*.databinding.*`, `*.di.*` generated graphs.
+- DI factories: `*_Factory`, `*_MembersInjector`, `*_HiltModules*`, `hilt_aggregated_deps.*`, `Dagger*`.
+- Compose previews: classes/functions annotated `@Preview`.
+- Framework entry points with no logic: `*Activity`, `*Fragment`, `*Application` (only when they hold no logic).
+- Serialization/DTO holders that are pure data (`@Serializable` data classes with no behavior).
+
+## Anti-gaming rules (reject on sight)
+
+- Tests that invoke code but assert nothing (or assert `true`/no-throw) purely to cover lines.
+- Excluding a class from coverage *just* to hit a bound (exclusions are for glue/generated code, not for
+  hiding untested logic).
+- Lowering a bound to make a failing build pass without a stated, reviewed reason.
+- "Coverage went up" used as evidence of quality - cite the *behavior* the new tests assert instead.
+
+## How it runs
+
+- `./gradlew koverHtmlReport` / `koverXmlReport` - human + machine reports.
+- `./gradlew koverVerify` - enforces the bounds; wire it into `check` so CI fails on regressions.
+- Pairs with the test-generator skills (`*-repository-test-generator`, `*-api-test-generator`): generate
+  behavior-focused tests first, then use Kover to find *untested branches* - not to manufacture tests.
+
+> Wiring (plugin, version, `kover { }` snippets for Android and KMP) lives in
+> `.cursor/skills/quality/install-quality-tooling/references/wiring.md`. The exact `kover { }` DSL is version-sensitive - confirm against the
+> docs for the Kover version installed in the consuming project (do not assume a pinned version).
+
+## KMP test-generator conventions
+
+Shared by `kmp-repository-test-generator`, `kmp-api-test-generator` and `kmp-viewmodel-test-generator`.
+The project-specific values they need (module, source-set paths, test stack) are in `project-config.mdc`,
+which the project owns.
+
+### Transport / client mapping (detection guide)
+
+When `transport_type`, `client_library`, or `http_mock_strategy` is `auto`, detect from module dependencies
+and source:
+
+| Detected dependency / API | transport_type | client_library | Default http_mock_strategy |
+|---|---|---|---|
+| `io.ktor.client.*`, `HttpClient { ... }` `.get()/.post()` | rest | ktor-client | ktor-mock-engine |
+| `io.ktor.client.plugins.websocket.*`, `httpClient.webSocket { }` | websocket | ktor-client | ktor-mock-engine (or fake-client) |
+| MQTT library exposed behind a `commonMain` interface | mqtt | (per library) | fake-client |
+
+Ktor `ktor-client-mock` (`MockEngine`) is multiplatform and works in `commonTest`. Retrofit and most MQTT
+libraries are platform-specific; their tests typically live in `androidMain`/`jvmTest` rather than
+`commonTest`.
+
+### Source-set placement
+
+- Prefer `common_tests_dir` (`commonTest`) when the code under test lives in `commonMain` AND every chosen
+  test double is multiplatform-compatible (`ktor-client-mock`, Mokkery, Turbine, fakes).
+- Use `jvm_tests_dir` (`jvmTest`) when any required test double is JVM-only (e.g. `io.mockk:mockk`) or the
+  code under test is in a JVM/Android source set.
+- For Android/JVM-specific ViewModel APIs (`LiveData`, `SavedStateHandle`, `InstantTaskExecutorRule`,
+  `androidx.lifecycle.ViewModel`), route tests to `jvm_tests_dir` instead of `commonTest`.
+- `runTest` and `UnconfinedTestDispatcher` from `kotlinx-coroutines-test` are multiplatform and work in both
+  `commonTest` and `jvmTest`.
+- If `common_tests_dir` does not exist, derive it by replacing "Main" with "Test" in `common_main_dir` and
+  offer to create it.
+
+### Conventions
+
+- Test naming: match the project's existing convention. If none, use backtick descriptive English sentences
+  (e.g. `` `method should <behavior> when <condition>` ``). No commas in backtick names: Kotlin/Native
+  rejects them, so `commonTest` stops compiling for iOS while the JVM run stays green. (Confidence: Medium.
+  Reported by the community `kmp-testing-strategy` skill for kotlinc-native 2.4.10; not found in the
+  official docs.) See `kmp-testing-strategy` for running JVM and iOS test tasks side by side.
+- Structure: explicit arrange/act/assert markers; construct one client/repository/service instance per test.
+- Base test classes: check for existing base classes (e.g. `BaseApiTest`, `BaseNetworkTest`) in
+  `common_tests_dir` or `jvm_tests_dir`. If found, inherit from them.
+- DI: do NOT use DI containers (Hilt, Koin) in unit tests. Instantiate the class under test directly, passing
+  mocked or faked dependencies via the constructor.
+- Result type: detect the project's Result/Resource wrapper and assert its concrete type with its concrete
+  generic argument (e.g. `Success<List<DomainModel>>`, never `Success<List<*>>`).
+- Flow collection: `.first()` for single-emission flows; `.toList()` / `.toList().last()` for multi-emission
+  flows.
+- Captured requests: unwrap with `requireNotNull` first, then assert each field. Never write
+  `assertEquals(null, captured?.field)`; it passes when `captured` is null.
+- Avoid shallow tests: a pure no-arg delegation check adds little value. Assert argument forwarding,
+  routing/branch selection, returned values, or emitted state.
+- Assert state by value (`assertEquals`), not referential identity, when the class under test rebuilds the
+  wrapper.
+- Hot flows with no buffer/replay DROP a value emitted while no collector is active; subscribe the collector
+  BEFORE triggering the emit (e.g. on `backgroundScope`, then `runCurrent()`).
+
+### Constraints
+
+- Generate tests only in `common_tests_dir` (or `jvm_tests_dir` per the placement rule).
+- Do not generate UI or instrumented tests from these skills (use `android-instrumented-test-generator`).
+- Do not alter production code without explicit user confirmation.
+- If a required test dependency is missing, stop and ask before adding it; do not silently modify build
+  files.
+- If analysis reveals a crash, surface it and recommend hardening the code so failures propagate through the
+  project's Result/Resource error channel. Use `assertFailsWith` only as an explicitly temporary,
+  clearly-commented last resort when the user declines the fix.

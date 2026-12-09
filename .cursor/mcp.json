@@ -1,0 +1,43 @@
+{
+  "mcpServers": {
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${env:GITHUB_PAT}"
+      }
+    },
+    "Atlassian": {
+      "command": "npx",
+      "args": [
+        "mcp-remote@latest",
+        "https://mcp.atlassian.com/v1/mcp/authv2"
+      ]
+    },
+    "maestro": {
+      "command": "maestro",
+      "args": [
+        "mcp"
+      ]
+    },
+    "firebase": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "firebase-tools@latest",
+        "mcp",
+        "--only",
+        "crashlytics,remoteconfig"
+      ]
+    },
+    "android-skills": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "android-skills-mcp"
+      ]
+    },
+    "kotlinlang": {
+      "url": "https://mcp.kotlinlang.org/mcp"
+    }
+  }
+}
