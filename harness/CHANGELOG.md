@@ -37,6 +37,11 @@ Google's strong skipping docs.
   `kmp-app-architecture`.
 - `testing-coverage.mdc`: no commas in backtick test names (Kotlin/Native), marked Medium confidence;
   points to `kmp-testing-strategy`.
+- The dependency audit, missing-library protocol, configuration loading and crash protocol copied in
+  `kmp-api-test-generator`, `kmp-repository-test-generator` and `kmp-viewmodel-test-generator` moved to
+  `skills/testing/references/kmp-test-generator-setup.md`. The skills' duplicate source-set placement
+  sections were removed (the rule has them), and their quality checklists were cut to a short final pass.
+  `kmp-repository-test-generator` now offers to create a missing `common_tests_dir` like the other two.
 
 ## [0.1.0] - 2026-12-01
 

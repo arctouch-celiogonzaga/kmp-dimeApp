@@ -123,7 +123,7 @@ libraries are platform-specific; their tests typically live in `androidMain`/`jv
 ### Source-set placement
 
 - Prefer `common_tests_dir` (`commonTest`) when the code under test lives in `commonMain` AND every chosen
-  test double is multiplatform-compatible (`ktor-client-mock`, Mokkery, fakes).
+  test double is multiplatform-compatible (`ktor-client-mock`, Mokkery, Turbine, fakes).
 - Use `jvm_tests_dir` (`jvmTest`) when any required test double is JVM-only (e.g. `io.mockk:mockk`) or the
   code under test is in a JVM/Android source set.
 - For Android/JVM-specific ViewModel APIs (`LiveData`, `SavedStateHandle`, `InstantTaskExecutorRule`,
