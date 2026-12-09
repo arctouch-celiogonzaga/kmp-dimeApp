@@ -67,6 +67,7 @@ installer and are overwritten on update: do not edit them by hand. `AGENTS.md`, 
 | `kotlin-clean-code` | When relevant | Idiomatic Kotlin and semantic clean code |
 | `architecture-konsist` | When relevant | Layer boundaries and naming, verified by Konsist |
 | `testing-coverage` | When relevant | Coverage policy and shared KMP test-generator conventions |
+| `kmp-migration` | When relevant | Migration ledger, status lifecycle, human gates, fixtures and port rules |
 
 ### Subagents (`.cursor/agents/`, all read-only)
 
