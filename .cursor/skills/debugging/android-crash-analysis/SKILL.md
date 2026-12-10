@@ -3,12 +3,12 @@ name: android-crash-analysis
 description: >-
   Native Android crash/ANR skill with two modes. Primary (proactive): after
   implementing or changing code, run the app on a device and hunt crashes the
-  change introduced (adb logcat -b crash, mobile_list_crashes, mobile_get_crash)
+  change introduced (adb logcat -b crash)
   instead of stopping at "it compiles". Secondary (reactive): analyze an existing
   stack trace, map the failing frame to app code, and propose a minimal fix plus
   a regression test that covers the real trigger. Pulls production crashes from
   the Firebase Crashlytics MCP (crashlytics_get_issue, crashlytics_list_events)
-  when connected, local device crashes via android-mcp, or a pasted trace. Use
+  when connected, local device crashes via adb, or a pasted trace. Use
   for fatal exceptions, force-closes, ANRs, and post-implementation verification.
 metadata:
   tags: android, debug, crash, stacktrace, exception, anr, kotlin, mobile
@@ -39,7 +39,7 @@ crash a code change just introduced.
   and you just changed code. Use
   [`android-device-runtime`](../android-device-runtime/SKILL.md) to install/run
   the app, exercise the changed flows, and check for new crashes in the crash
-  buffer (`adb logcat -b crash` / `mobile_list_crashes`). If a crash appears,
+  buffer (`adb logcat -d -b crash`). If a crash appears,
   continue with the workflow below on that trace. If none appears on the exercised
   paths, report exactly which flows were verified (coverage is only what you
   actually ran).
@@ -85,18 +85,19 @@ correct build's App ID and pull the issue's events/stack trace, then continue th
 analysis here.
 
 **B) Local device/emulator crash** - via
-[`android-device-runtime`](../android-device-runtime/SKILL.md) (`android-mcp`):
+[`android-device-runtime`](../android-device-runtime/SKILL.md):
 
-1. `mobile_list_available_devices` -> pick the device id.
-2. `mobile_list_crashes` (with `device`) -> list available crash report ids.
-3. `mobile_get_crash` (with `device` + `id`) -> full crash report.
+1. Run its device gate (`adb devices`) and pick the device.
+2. Reproduce the flow, then read the crash buffer yourself:
+   `adb logcat -d -b crash` (`adb -s <serial> logcat -d -b crash` when more than
+   one device is connected).
 
 **C) manual fallback:** ask the user to paste the full stack trace, e.g.
 from `adb logcat -b crash` or the Android Studio Logcat crash entry. Do not
 proceed with a partial trace; ask for the complete `Caused by` chain.
 
-Rule of thumb: **Crashlytics MCP** for production/field crashes, **android-mcp**
-for a local repro, **paste** as the last resort.
+Rule of thumb: **Crashlytics MCP** for production/field crashes, **`adb` crash
+buffer** for a local repro, **paste** as the last resort.
 
 ## Obfuscation and release-only crashes
 

@@ -1,6 +1,6 @@
 # Plan: Android CLI as a local tool in the harness
 
-Status: proposed, waiting for approval. Branch: `cg/android-cli-tool` (from `origin/main` at `c63d697`,
+Status: implemented on 2026-12-10 (harness 0.4.0), waiting for review. Branch: `cg/android-cli-tool` (from `origin/main` at `c63d697`,
 harness 0.3.0). Target release: harness 0.4.0.
 
 ## Objective
@@ -88,9 +88,12 @@ Each slice is one commit, about 100 lines or less.
      upstream skill. `android input tap <target>` takes a `key=value` selector on accessibility node
      properties, with `--match`, `--wait` and idle options.
    - Done: Cursor is a supported agent (Q1).
-   - Pending: `android layout`, `android screen capture` and `android input tap` on an emulator. No device
-     was running; AVDs `Pixel_10a`, `HP_Tablet` and `XR_Headset` exist. Dime has no Android host yet, so
-     this uses any app on the emulator.
+   - Done on `Pixel_10a` (started with `android emulator start`), against the system Settings app, since
+     Dime has no Android host yet: `android layout --flat -o`, `android input tap "text=..."`,
+     `android input text "wifi" "class=EditText"`, `android input key back` and `android screen capture`
+     all worked. Gotchas now in the skill: the first `layout` installs
+     `com.android.cli.interact.instrumentation` and prints a notice to stdout (use `-o`); `input` exits 1
+     with `status: no_matches`; selector keys are `text`, `desc`, `id` and `class`.
 1. **Tool docs.** README "Local tools" (official install page, `android init`, minimum version 1.1, the
    version that ships `input` and `install`, `--no-metrics` or `.androidrc`), template `AGENTS.md` table, remove the "Unresolved" note.
 2. **Device primitive.** `android-device-runtime`:
