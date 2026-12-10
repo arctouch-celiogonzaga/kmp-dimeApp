@@ -30,12 +30,12 @@ capture. It diagnoses nothing itself - it returns artifacts for the caller.
 | ----- | -------- | ------------- |
 | 0 | nothing (fallback) | ask you to reproduce and paste logs/screenshots |
 | 1 | `adb` + device/emulator | install/launch and read logcat / crash buffer itself |
-| 2 | `adb` + `android-mcp` | also drive the UI and capture screenshots/recordings |
+| 2 | `adb` + [Android CLI](https://developer.android.com/tools/agents/android-cli) 1.1+ | also read the screen, drive the UI and capture screenshots |
 
 ## Key behavior: the device gate
 
-Before claiming no device is available, it runs `adb devices` /
-`mobile_list_available_devices`. If you said a device is running but the check
+Before claiming no device is available, it runs `adb devices` and checks for
+the `android` command. If you said a device is running but the check
 cannot see it, it **stops and asks you** rather than silently falling back - the
 failure mode that motivated extracting this skill.
 
