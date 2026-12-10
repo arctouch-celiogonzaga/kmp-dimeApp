@@ -3,6 +3,30 @@
 All notable changes to the KMP harness. Versions follow [Semantic Versioning](https://semver.org/).
 `install.sh` reads the version from the first release heading below.
 
+## [0.4.0] - 2026-12-10
+
+The Android CLI becomes the local tool for device work and for official Android skills. Nothing from
+`android/skills` is vendored.
+
+### Added
+- "Local tools" section in the README and the template `AGENTS.md`: Android CLI 1.1 or later, on-demand
+  skills with `android skills add <name> --agent=cursor`, and the usage-data opt-out.
+- `validate.sh` flags `android-skills`, `android-mcp`, `mobile_*` and `perfetto-trace-analysis` as stale.
+
+### Changed
+- `android-device-runtime`: Level 2 is `adb` plus the Android CLI (`android layout`, `android input`,
+  `android screen capture`); the device gate checks for the CLI and asks before starting an emulator.
+- `android-debug`, `android-log-debug` and `android-crash-analysis` defer to those levels; local crashes
+  come from the `adb` crash buffer.
+- The performance branch uses Google's `android-profiler` skill; `perfetto-trace-analysis` is no longer in
+  the official catalog.
+- `compose-performance.mdc` and `kmp-sheets-keyboard` point at official skills through the Android CLI.
+
+### Removed
+- The `android-skills` MCP server from the template `mcp.json` (community package with a May 2026
+  snapshot of the skills).
+- Every `android-mcp` and `mobile_*` reference; that server was never configured.
+
 ## [0.3.0] - 2026-12-07
 
 First step of the migration toolkit: the rule the migration skills will follow.

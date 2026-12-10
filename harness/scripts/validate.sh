@@ -106,7 +106,7 @@ report_matches() {
   fi
 }
 
-report_matches "stale path" '(\.ai/|\.agents/|android-skills/|kmp-skills\.config|android-skills\.config|ai-add-tool)' ""
+report_matches "stale path" '(\.ai/|\.agents/|android-skills(/|-mcp|\.config|\*\*|`? MCP)|kmp-skills\.config|ai-add-tool|android-mcp|mobile_[a-z]|perfetto-trace-analysis)' ""
 report_matches "non-Cursor tool" '\b(Copilot|Firebender|Claude|Windsurf|Gemini|Codex|Cline|Aider)\b' ""
 report_matches "British spelling" '\b(behaviour|colour|favour|honour|neighbour|centre|licence|catalogue|analys(e|ed|es|ing)|initialis|organis|recognis|optimis|minimis|maximis|prioritis|summaris|serialis|normalis|customis|authoris|standardis|utilis|categoris|synchronis|visualis|finalis|whilst|amongst|judgement|modelled|labelled|signalled|travelled)' "-i"
 
