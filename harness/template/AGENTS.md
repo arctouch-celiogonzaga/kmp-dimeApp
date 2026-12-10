@@ -104,8 +104,13 @@ token into the file.
 | **Framelink MCP for Figma** | Figma frames and components | `FIGMA_API_KEY` |
 | **maestro** | Run and author Maestro UI flows | Maestro CLI installed |
 | **firebase** | Crashlytics and Remote Config | `firebase login` (see `firebase-crashlytics` skill) |
-| **android-skills** | On-demand Android guidance (for example `perfetto-trace-analysis`) | none |
 | **kotlinlang** | Official Kotlin and KMP documentation | none |
+
+## Local tools
+
+| Tool | Use for | Needs |
+|------|---------|-------|
+| **Android CLI** | Read and drive a device or emulator (`android layout`, `android input`, `android screen capture`); install official Android skills (`android skills add <name> --agent=cursor`) | `android` 1.1+ on `PATH` |
 
 ## Git workflow
 

@@ -7,7 +7,8 @@ description: Material ModalBottomSheet behavior, window insets, the soft keyboar
 
 > Vendored from [filippkowalski/kmp-skills-by-filip](https://github.com/filippkowalski/kmp-skills-by-filip/tree/13211c14104ef03a25cbce0edd56f3b6ff21c2df/skills/kmp-sheets-keyboard)
 > at commit `13211c1`, MIT (see [LICENSE](LICENSE)). Modified: ASCII and US spelling; links to
-> skills not in this harness removed; `android/skills` pointers routed through the `android-skills` MCP.
+> skills not in this harness removed; `android/skills` pointers routed through the Android CLI
+> (`android skills add`).
 
 General traps in Material 3 sheets, insets and input on both platforms. Most expensive first.
 
@@ -111,7 +112,7 @@ The same modifiers work on iOS, where `WindowInsets.ime` carries the keyboard he
 comes from manual `WindowInsets.ime.getBottom()` math or a second consumer. CMP 1.11.1 also has
 `Modifier.fitInside(WindowInsetsRulers.Ime.current)` in common code; not tested on iOS in this pack.
 **Seen on:** CMP 1.7.3 and 1.11.1, Android 15+ edge-to-edge.
-See also: the `edge-to-edge` skill through the `android-skills` MCP (Android IME setup, `fitInside` with insets rulers, Scaffold insets).
+See also: Google's `edge-to-edge` skill, `android skills add edge-to-edge --agent=cursor` (Android IME setup, `fitInside` with insets rulers, Scaffold insets).
 
 ## 7. Focus requests: guard them, retry on iOS, show the keyboard explicitly
 
@@ -170,7 +171,7 @@ Compose an overlay's handler after the screen's handler, enabled while the overl
 Enable nested handlers only while they have something to pop. Give iOS pages a visible back
 control. With targetSdk 36, predictive back needs no extra code.
 **Seen on:** CMP 1.11.1 (`ui-backhandler` metadata), activity-compose 1.12.2, targetSdk 36, Android 17.
-See also: the `navigation-event` skill through the `android-skills` MCP (`NavigationBackHandler`, dialog and sheet dispatchers, the move off `BackHandler`).
+See also: Google's `navigation-event` skill, `android skills add navigation-event --agent=cursor` (`NavigationBackHandler`, dialog and sheet dispatchers, the move off `BackHandler`).
 
 ## 10. If overlays are Box siblings (no Dialog, no nav library), they are not dialogs
 
