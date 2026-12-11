@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dime — Phase 1 iOS inventory</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --paper: #fffcf7;
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --line: #e4ddd0;
+    --accent: #0f6e56;
+    --accent-soft: #e5f4ef;
+    --warn: #8a4b08;
+    --warn-soft: #fbf0e2;
+    --stop: #7a2e2e;
+    --stop-soft: #f8e8e6;
+    --chip: #efeae1;
+    --sidebar: #1c1915;
+    --sidebar-ink: #f4f1ea;
+    --sidebar-muted: #b7b0a4;
+    --code: #3d3832;
+    --shadow: 0 1px 2px rgba(28, 25, 21, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  }
+  a { color: var(--accent); }
+  code, .mono {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.86em;
+  }
+  code {
+    background: var(--chip);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+  .layout { display: flex; min-height: 100vh; }
+  nav {
+    width: 240px;
+    flex: none;
+    background: var(--sidebar);
+    color: var(--sidebar-ink);
+    padding: 28px 18px 40px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: auto;
+  }
+  nav .mark {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sidebar-muted);
+    margin: 0 0 6px;
+  }
+  nav h1 {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 22px;
+    font-weight: 650;
+    margin: 0 0 18px;
+    letter-spacing: -0.03em;
+  }
+  nav ol { list-style: none; margin: 0; padding: 0; }
+  nav a {
+    display: block;
+    color: var(--sidebar-ink);
+    text-decoration: none;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 13.5px;
+    padding: 7px 10px;
+    border-radius: 8px;
+  }
+  nav a:hover { background: rgba(255,255,255,0.08); }
+  nav .foot {
+    margin-top: 28px;
+    color: var(--sidebar-muted);
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  main {
+    flex: 1;
+    max-width: 980px;
+    padding: 40px 48px 80px;
+  }
+  header.hero { margin-bottom: 28px; }
+  header.hero h2 {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 40px;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    margin: 0 0 10px;
+    font-weight: 680;
+  }
+  header.hero p.lede {
+    font-size: 18px;
+    color: var(--muted);
+    margin: 0;
+    max-width: 46rem;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .chip {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px;
+    background: var(--chip);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 24px 8px;
+    margin: 16px 0;
+    box-shadow: var(--shadow);
+  }
+  section h3 {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    margin: 0 0 8px;
+  }
+  section h4 {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    margin: 18px 0 6px;
+  }
+  p { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 15px; }
+  pre.tree {
+    background: #221f1b;
+    color: #f4f1ea;
+    border-radius: 12px;
+    padding: 14px 16px;
+    overflow: auto;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 16px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 8px 10px;
+    border-top: 1px solid var(--line);
+  }
+  th {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 650;
+  }
+  tr:first-child th { border-top: 0; }
+  .callout {
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: 0 0 14px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 14px;
+  }
+  .callout strong { font-weight: 680; }
+  .warn { background: var(--warn-soft); color: var(--warn); }
+  .stop { background: var(--stop-soft); color: var(--stop); }
+  .ok { background: var(--accent-soft); color: #0c4f3e; }
+  ul { margin: 0 0 14px; padding-left: 1.2em; }
+  li { margin: 4px 0; }
+  @media (max-width: 860px) {
+    .layout { display: block; }
+    nav { width: auto; height: auto; position: relative; }
+    nav ol { display: flex; flex-wrap: wrap; gap: 4px; }
+    main { padding: 24px 16px 48px; }
+    header.hero h2 { font-size: 32px; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print {
+    nav { display: none; }
+    body { background: white; }
+    section { break-inside: avoid; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <p class="mark">Dime migration</p>
+  <h1>Phase 1</h1>
+  <ol>
+    <li><a href="#split">How it was split</a></li>
+    <li><a href="#screens">1. Screens &amp; navigation</a></li>
+    <li><a href="#flows">2. Features &amp; flows</a></li>
+    <li><a href="#domain">3. Domain &amp; data</a></li>
+    <li><a href="#network">4. Networking</a></li>
+    <li><a href="#persist">5. Persistence</a></li>
+    <li><a href="#platform">6. Platform</a></li>
+    <li><a href="#sdks">7. Third-party SDKs</a></li>
+    <li><a href="#cross">8. Cross-cutting</a></li>
+    <li><a href="#config">9. Configuration</a></li>
+    <li><a href="#tests">10. Tests</a></li>
+    <li><a href="#conflicts">Conflicts resolved</a></li>
+    <li><a href="#coverage">Coverage</a></li>
+    <li><a href="#stop">Review stop</a></li>
+  </ol>
+  <p class="foot">Evidence from the iOS tree. No migration code. Phases 2–4 not started.</p>
+</nav>
+<main>
+<header class="hero">
+  <h2>iOS inventory</h2>
+  <p class="lede">Evidence-based map of what the shipping Dime app does, so the Android and KMP migration can be sliced later. Every row is grounded in the current Swift code.</p>
+  <div class="meta">
+    <span class="chip">com.rafaelsoh.dime</span>
+    <span class="chip">Version 3.1.1 (3)</span>
+    <span class="chip">iOS 15+</span>
+    <span class="chip">SwiftUI + Core Data + CloudKit</span>
+    <span class="chip">~140 Swift files</span>
+    <span class="chip">10 Dec 2026</span>
+  </div>
+</header>
+
+<section id="split">
+  <h3>How the work was split</h3>
+  <p>The app is organized by layer, not by feature module, so each folder went to exactly one explorer. A separate auditor then looked for gaps. Conflicts called out below were checked again in the source.</p>
+  <table>
+    <thead><tr><th>Scope</th><th>What was read</th></tr></thead>
+    <tbody>
+      <tr><td>Shell, log, transactions</td><td><code>dimeApp</code>, <code>ContentView</code>, scene delegates, <code>HomeView</code>, <code>LogView</code>, <code>TransactionView</code>, components, UI utilities</td></tr>
+      <tr><td>Budgets, insights, accounts</td><td>Budget, insights, categories, accounts, CSV import, receipt camera, shapes</td></tr>
+      <tr><td>Settings</td><td>All 18 settings screens</td></tr>
+      <tr><td>Domain and persistence</td><td><code>Models/</code>, <code>Data/</code> including all 8 Core Data versions, search and CSV utilities, <code>docs/multi-currency.md</code></td></tr>
+      <tr><td>Widgets and intents</td><td>Widget extension, BudgetIntent, BudgetIntentUI, App Intents, plists, entitlements, app lock</td></tr>
+      <tr><td>SDKs, config, tests</td><td>SPM pins, schemes, CI, fastlane, 16 test files, locales, assets, fonts</td></tr>
+      <tr><td>Gap audit</td><td>Fresh pass against the merged list</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Product.</strong> Dime is a free personal-finance tracker. UI is SwiftUI. Persistence is a CloudKit-backed Core Data store behind <code>DataController</code>. There is no VIPER or TCA layer. A lot of budget and insights math lives in view files (<code>BudgetModel.swift</code>, <code>InsightsView.swift</code>), not only in <code>Data/</code>.</p>
+  <p><strong>Targets.</strong> <code>dime</code>, <code>dimeTests</code>, <code>ExpenditureWidgetExtension</code>, <code>BudgetIntent</code>, <code>BudgetIntentUI</code>.</p>
+  <p class="note">Out of this map: <code>harness/</code>, <code>.cursor/</code>, and the repo’s KMP scaffolding. Those are migration tooling, not app behavior.</p>
+</section>
+
+<section id="screens">
+  <h3>1. Screens and navigation</h3>
+  <pre class="tree">dimeApp
+ └─ store failed → StoreLoadFailedView
+ └─ else ContentView
+      ├─ fullScreenCover: WelcomeSheetView → CategoryView (welcome) → accounts step
+      ├─ sheets: WhatsNewSheet, AccountsIntroSheet, ImportDataView
+      └─ HomeView (TabView)
+           ├─ Log → LogView
+           ├─ Insights → InsightsView
+           ├─ Budget → BudgetView
+           └─ Settings → SettingsView (NavigationStack)
+      overlays on HomeView: add/edit TransactionView, ReceiptCameraView, CustomTabBar
+SceneDelegate: separate UIWindow for AppLockView (covers sheets)</pre>
+  <table>
+    <thead><tr><th>Screen</th><th>Evidence</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td>App entry</td><td><code>dimeApp</code> in <code>app/dime/dimeApp.swift</code></td><td>Loads <code>DataController.shared</code>, Sentry, keyboard cache, auto-categorizer, wires Control Center to <code>dimeapp://newExpense</code></td></tr>
+      <tr><td>Root shell</td><td><code>ContentView</code></td><td>Welcome, What’s New, accounts intro, save-failure alert, suggested backup restore, theme, iCloud currency adoption</td></tr>
+      <tr><td>Tabs</td><td><code>HomeView</code>, <code>CustomTabBar</code></td><td>Log, Insights, center add, Budget, Settings. A vertical tab bar on newer iOS hides the custom bar</td></tr>
+      <tr><td>Log</td><td><code>LogView</code></td><td>Sectioned transactions, upcoming, filters, search, insights header</td></tr>
+      <tr><td>Transaction sheet</td><td><code>TransactionView</code></td><td>Add, edit, transfer, template edit</td></tr>
+      <tr><td>Insights</td><td><code>InsightsView</code></td><td>Dashboard plus <code>InsightsDetailSheet</code></td></tr>
+      <tr><td>Budgets</td><td><code>BudgetView</code>, <code>BrandNewBudgetView</code> in <code>NewBudgetView.swift</code></td><td>List, detail sheet, sentence-style editor</td></tr>
+      <tr><td>Categories</td><td><code>CategoryView</code></td><td>Modes: settings, welcome, transaction picker</td></tr>
+      <tr><td>Accounts</td><td><code>AccountsView</code></td><td>Modes: settings, welcome, announcement, picker</td></tr>
+      <tr><td>Import</td><td><code>ImportDataView</code></td><td>Multi-step CSV wizard</td></tr>
+      <tr><td>Receipt camera</td><td><code>ReceiptCameraView</code></td><td>Full-screen overlay from the add button</td></tr>
+      <tr><td>Settings hub</td><td><code>SettingsView</code></td><td>General, Appearance, Data, Others</td></tr>
+      <tr><td>Settings children</td><td><code>app/dime/Views/Settings/Settings Subviews/*</code></td><td>One screen per row in the map below</td></tr>
+      <tr><td>Lock UI</td><td><code>AppLockView</code> in <code>HomeView.swift</code>, window in <code>SceneDelegate.swift</code></td><td>Face ID / passcode overlay</td></tr>
+      <tr><td>What’s New</td><td><code>WhatsNewSheet</code> in <code>UpdateSheet.swift</code></td><td>Versioned release notes</td></tr>
+      <tr><td>Not in navigation</td><td><code>TestView</code>, <code>SceneDelegate~.swift</code></td><td>Shader scratch view. Alternate scene delegate is not in the Xcode target</td></tr>
+      <tr><td>Dead UI</td><td><code>StepperButtons.swift</code> empty. <code>DonutSemicircle</code>, <code>CustomCapsule</code>, <code>Ring</code>, <code>PencilShape</code> have no call sites found</td><td><code>RoundedTriangle</code> is used by the budget meter</td></tr>
+    </tbody>
+  </table>
+  <h4>Settings map</h4>
+  <p>From <code>SettingsView</code>: Notifications, Primary Currency, Exchange Rates, Number Entry, Calculator toggle, Authentication, Income Tracking toggle, Time Frames, Theme, Font, App Icon, Display Cents, Upcoming Logs, +/− sign, Animated Charts, Categories, Accounts, Quick Add, iCloud Sync, Backups, Import (sheet), Export (sheet), Erase, Haptics, Feature Lab, Tip Jar (sheet), Report Bug, Feature Request, Rate, Share, X links, What’s New.</p>
+  <h4>Deep links</h4>
+  <p>Handled by <code>HomeView.open</code>. Scheme <code>dimeapp</code> is in <code>app/dime/Info.plist</code>. No universal links or associated domains.</p>
+  <table>
+    <thead><tr><th>URL</th><th>What the app actually does</th></tr></thead>
+    <tbody>
+      <tr><td><code>dimeapp://newExpense</code></td><td>Opens the add sheet. Also used by the new-expense widget, Control Center, and the home-screen quick action</td></tr>
+      <tr><td><code>dimeapp://search</code></td><td>Log tab and search. Quick action title is <strong>Search Entries</strong></td></tr>
+      <tr><td><code>dimeapp://insights</code></td><td>Insights tab</td></tr>
+      <tr><td><code>dimeapp://budget</code> and <code>?budget=</code></td><td>Budget tab only. The query is ignored. <code>URL.valueOf</code> exists in <code>URLExtension.swift</code> and is unused here</td></tr>
+      <tr><td><code>dimeapp://quickAdd</code></td><td>Settings tab only. It does not open the Quick Add screen</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Widget configuration is declared as <code>NSUserActivityTypes</code> in <code>Info.plist</code>, including a stale name <code>RecentTransactionConfigurationIntent</code> that is not in the current intent definition. That is not Handoff.</p>
+</section>
+
+<section id="flows">
+  <h3>2. Features and user flows</h3>
+  <table>
+    <thead><tr><th>Flow</th><th>Touches</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>First launch</td><td>Welcome → categories → accounts. Seeds weekday, haptics, cents, number entry type 2, adopts locale currency into iCloud KVS</td><td><code>WelcomeSheetView</code>, <code>ContentView</code>, <code>CategoryView</code>, <code>OnboardingAccountsStep</code></td></tr>
+      <tr><td>Log a transaction</td><td>Amount pad, expense/income/transfer, note suggestions, category, account, date, repeat, per-transaction currency, optional calculator</td><td><code>TransactionView</code>, <code>NumberPad</code>, <code>DataController</code> save</td></tr>
+      <tr><td>Edit / delete</td><td>Row tap edits. Swipe or confirm deletes. A transfer deletes both legs</td><td><code>LogView</code> <code>SingleTransactionView</code>, <code>DeleteTransactionAlert</code></td></tr>
+      <tr><td>Search</td><td>Capsule or pull-down. Query matches note, category, account, amount, currency, date</td><td><code>LogView</code>, <code>PullToSearch</code>, <code>TransactionSearchQuery</code></td></tr>
+      <tr><td>Filters</td><td>All, type, day, week, month, category, account, recurring, upcoming. Type is hidden when income tracking is off</td><td><code>LogView</code>, <code>FilterType</code></td></tr>
+      <tr><td>Recurring</td><td>Repeat on save. Upcoming section. Stop from the row. Generation waits on the CloudKit gate when sync is on</td><td><code>TransactionView</code>, <code>FutureListView</code>, <code>RecurringGenerationGate</code></td></tr>
+      <tr><td>Receipt scan</td><td>Feature Lab flag. Camera or photo library (iOS 16+ <code>PhotosPicker</code>) → Vision OCR → Foundation Models on iOS 26 → expense</td><td><code>ReceiptCameraView</code>, <code>ReceiptScanner</code></td></tr>
+      <tr><td>Auto-categorize</td><td>Feature Lab. On-device model fills an empty category for new, shortcut, widget, and recurring logs</td><td><code>AutoCategorizer</code>, <code>AutoCategoryQueue</code>, started from <code>dimeApp</code></td></tr>
+      <tr><td>Insights</td><td>Week/month/year, custom month start, account filter, period scrub, cards (spent, cash flow, categories, accounts, largest, recurring), drill-down sheet</td><td><code>InsightsView</code></td></tr>
+      <tr><td>Budgets</td><td>Overall (<code>MainBudget</code>, one max) and per category. Periods day/week/month/year. Rollover carry-in. Account scope can include future accounts</td><td><code>BudgetView</code>, <code>NewBudgetView</code>, <code>BudgetModel</code>, <code>BudgetRollover</code> in <code>Helper.swift</code></td></tr>
+      <tr><td>Categories</td><td>Create, edit, reorder, delete. Delete can move transactions or delete them. Suggested set includes a Subscriptions category, which is not an IAP</td><td><code>CategoryView</code>, <code>PowerCategory.swift</code>, <code>DeleteCategoryTests</code></td></tr>
+      <tr><td>Accounts</td><td>Main is rename-only. Secondaries can be added, reordered, deleted. Their transactions move to Main and transfers are cleaned up</td><td><code>AccountsView</code>, <code>Accounts.swift</code></td></tr>
+      <tr><td>CSV import</td><td>File pick, column map, categories, accounts, duplicate skip, transfer pairing</td><td><code>ImportDataView</code>, <code>CSVImport.swift</code></td></tr>
+      <tr><td>CSV export</td><td>All, year, or month, then the share sheet</td><td><code>ExportPeriodSheet</code></td></tr>
+      <tr><td>Quick Add</td><td>Up to 4 templates. A widget tap logs without opening the app</td><td><code>SettingsQuickAddView</code>, <code>QuickAddWidget</code>, <code>LogQuickAddIntent</code></td></tr>
+      <tr><td>iCloud sync</td><td>Toggle plus a custom status view. The unused CloudKitSyncMonitor package is not what drives this. Changing the toggle asks for an app reload</td><td><code>SettingsCloudView</code>, <code>CloudSyncStatus</code> in <code>DataController</code></td></tr>
+      <tr><td>Backups</td><td>Automatic every 20 hours on foreground. Manual backup. Restore merges missing rows only. If the live count is below the newest backup, <code>ContentView</code> offers restore</td><td><code>Backups.swift</code> <code>backupInterval</code>, <code>ContentView</code></td></tr>
+      <tr><td>Erase all</td><td>Long-press confirm, then <code>DataController.deleteAll()</code></td><td><code>SettingsEraseView</code></td></tr>
+      <tr><td>Main currency change</td><td>Relabel amounts, or convert with historical rates. Blocked until iCloud is current and a backup exists</td><td><code>SettingsCurrencyView</code>, <code>MainCurrencyChange.swift</code></td></tr>
+      <tr><td>Exchange rates</td><td>Settings shows source, age, and failures. Refresh forces a download</td><td><code>SettingsExchangeRatesView</code>, <code>ExchangeRateStore</code></td></tr>
+      <tr><td>Notifications</td><td>Daily check-in and upcoming charges (lead 0–7 days). Cap of 64 pending requests: 60 upcoming plus 1 daily</td><td><code>SettingsNotificationsView</code>, <code>NotificationScheduler</code> in the same file</td></tr>
+      <tr><td>App lock</td><td>Face ID, Touch ID, or device passcode. Grace is immediate, or 1, 5, or 15 minutes</td><td><code>AppLockViewModel</code> in <code>Authentication.swift</code></td></tr>
+      <tr><td>Tip jar</td><td>Consumable tips, not a feature paywall. IDs <code>com.rafaelsoh.dime.{small,medium,large}tip</code></td><td><code>UnlockManager</code>, <code>TipJarSheet</code> in <code>SettingsView</code></td></tr>
+      <tr><td>Shortcuts</td><td>“Log a new transaction”, “Get insights”, “Budget leftover”. Open-new-expense and quick-add are not in the Shortcuts catalog</td><td><code>ShortcutsProvider.swift</code></td></tr>
+      <tr><td>Widgets</td><td>See section 6</td><td><code>ExpenditureWidget/</code></td></tr>
+      <tr><td>Support</td><td>Mailto, App Store id <code>1635280255</code>, share link, X links</td><td><code>SettingsView</code>, <code>SupportEmail</code></td></tr>
+      <tr><td>Feature tips</td><td>One-shot callouts, such as the currency symbol. Not TipKit</td><td><code>FeatureTips.swift</code></td></tr>
+      <tr><td>DEBUG only</td><td><code>-demoData</code> and screenshot launch args use an in-memory store for CI screenshots. Not a user feature</td><td><code>DataController</code> demo seed, <code>#if DEBUG</code> in many views</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Turning income tracking off also sets <code>insightsViewIncomeFiltering</code> to false and <code>logInsightsType</code> to 3 (<code>SettingsView</code>).</p>
+</section>
+
+<section id="domain">
+  <h3>3. Domain and data</h3>
+  <p>Core Data, current model <strong>MainModel 7</strong> (<code>app/dime/Data/MainModel.xcdatamodeld</code>). CloudKit-mirrored from version 2.</p>
+  <table>
+    <thead><tr><th>Entity</th><th>What it stores</th></tr></thead>
+    <tbody>
+      <tr><td><code>Transaction</code></td><td>Amount, optional <code>currencyCode</code> (nil means main currency), date granules, income flag, recurrence, <code>transferID</code>, optional category and account</td></tr>
+      <tr><td><code>Category</code></td><td>Name, emoji, color, income flag, order. Cascade to its budget</td></tr>
+      <tr><td><code>Budget</code></td><td>Per-category limit. Period type 1–4 means day, week, month, year. Amount, rollover, <code>accountScope</code></td></tr>
+      <tr><td><code>MainBudget</code></td><td>The single overall budget, same shape</td></tr>
+      <tr><td><code>TemplateTransaction</code></td><td>Quick Add template, including currency and account</td></tr>
+      <tr><td><code>Account</code></td><td>Secondary accounts. <code>symbol</code> added in model 7. A nil account on a transaction means Main, which is not a row</td></tr>
+    </tbody>
+  </table>
+  <h4>Migration line</h4>
+  <p>v1 three entities, no CloudKit → v2 CloudKit, <code>MainBudget</code>, templates, income, recurrence → v3 <code>Transaction.currencyCode</code> → v4 template currency → v5 rollover → v6 accounts and transfers → v7 account symbol. <code>StoreMigrationTests</code> locks forward migration.</p>
+  <h4>Rules</h4>
+  <ul>
+    <li>Transfers are excluded from spend, income, and budget totals (<code>TransferPredicate</code> in <code>Accounts.swift</code>). Both legs share <code>transferID</code>.</li>
+    <li>Budget amounts are in the main currency. Spending is converted when read (<code>CurrencyConverter</code>, <code>budgetLeftover</code> in <code>Helper.swift</code>).</li>
+    <li>Rollover carry-in is <code>BudgetRollover</code> / <code>RolloverChange</code>. Near-limit status is about 80% (<code>BudgetSnapshot</code> in <code>BudgetModel.swift</code>).</li>
+    <li>New-transaction currency is the main currency (<code>DataController.currencyForNewTransaction</code>). The entry UI can prefer a recent currency via <code>currencyForNewEntry</code>. <code>docs/multi-currency.md</code> still says <code>currencyForNewTransaction()</code> returns the last currency used. That doc is stale.</li>
+    <li>Category and account names are validated (<code>CategoryError</code>, <code>AccountNameError</code>).</li>
+    <li>Recurring generation stays closed while iCloud sync is on until a successful import, unless the account is unavailable or the failure is not a network error (<code>RecurringGenerationGate</code>). <code>NWPathMonitor</code> feeds that gate.</li>
+    <li>Receipt and auto-category jobs are on-device. A commented OpenAI call in <code>CategoryView.swift</code> is not compiled in.</li>
+    <li>Search parsing is <code>TransactionSearchQuery.parse</code> plus <code>TransactionAmountSearch</code>.</li>
+  </ul>
+</section>
+
+<section id="network">
+  <h3>4. Networking</h3>
+  <p>The only live HTTP is exchange rates. No auth headers. The client is <code>URLSession</code> in <code>ExchangeRateStore.swift</code>, not Alamofire.</p>
+  <table>
+    <thead><tr><th>Provider</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>jsDelivr and <code>currency-api.pages.dev</code> (fawazahmed0)</td><td>USD rates, latest and dated</td></tr>
+      <tr><td><code>https://api.frankfurter.dev/v1/</code></td><td>USD base, for older dates. UI copy says pre-March 2024</td></tr>
+    </tbody>
+  </table>
+  <p>Limits in that file: 40 requests per refresh, 0.25s spacing, 20s timeout. The cache is app-group <code>ExchangeRates/rates.json</code> and is not synced to CloudKit. Failures surface as <code>failedRequests</code> on the settings screen.</p>
+  <p>No other REST or GraphQL client showed up. Alamofire 5.8.0 is linked and has no <code>import</code> under <code>app/</code>.</p>
+</section>
+
+<section id="persist">
+  <h3>5. Persistence</h3>
+  <table>
+    <thead><tr><th>Store</th><th>What</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Core Data <code>Main.sqlite</code> in the app group</td><td>All financial records. CloudKit container <code>iCloud.com.rafaelsoh.dime</code></td><td><code>DataController</code> <code>NSPersistentCloudKitContainer("MainModel")</code></td></tr>
+      <tr><td>JSON backups, format version 3</td><td>Application Support <code>Backups/</code>. The doc still says version 2 added currency. Code refuses a newer version than 3</td><td><code>Backups.swift</code> <code>currentVersion = 3</code></td></tr>
+      <tr><td>Pre-migration snapshots</td><td><code>PreMigrationSnapshots/</code> plus a SQLite copy</td><td><code>StoreSnapshot.swift</code></td></tr>
+      <tr><td>App group <code>UserDefaults</code> <code>group.com.rafaelsoh.dime</code></td><td>UI prefs: currency, recent currencies, week start, month start, income tracking, chart frame, cents, haptics, notifications, feature-lab flags, iCloud toggle, budget layout, insights account, and the rest of the settings keys</td><td>Widespread <code>@AppStorage</code></td></tr>
+      <tr><td><code>UserDefaults.standard</code></td><td>App lock (<code>appLockEnabled</code>, <code>appLockGracePeriod</code>) and <code>tipCounter</code></td><td><code>Authentication.swift</code>, <code>DataController</code></td></tr>
+      <tr><td>iCloud KVS</td><td><code>currency</code>, main account name and symbol, legacy <code>icloud_sync</code></td><td><code>Accounts.swift</code>, <code>ContentView</code>, <code>DataController</code></td></tr>
+      <tr><td>Files</td><td>Exchange-rate JSON, CSV export in temp, sample CSV in the bundle</td><td><code>ExchangeRateStore</code>, <code>ExportPeriodSheet</code></td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn"><strong>No Keychain.</strong> There is no <code>SecItem</code> or token store. <code>numberEntryType</code> is written as 2 on first launch (<code>ContentView</code>), but several <code>@AppStorage</code> declarations default to 1 if the key is missing (<code>NumberPad</code>, <code>TransactionView</code>, <code>SettingsNumberEntryView</code>). <code>SettingsView</code> defaults the same key to 2.</div>
+</section>
+
+<section id="platform">
+  <h3>6. Platform capabilities</h3>
+  <table>
+    <thead><tr><th>Capability</th><th>Present?</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Widgets</td><td>Yes, 8 kinds</td><td><code>ExpenditureWidget.swift</code> bundle</td></tr>
+      <tr><td>Lock Screen widgets</td><td>Yes</td><td>Recent, budget, overall budget, new expense</td></tr>
+      <tr><td>Control Center / Action Button</td><td>Yes, iOS 18</td><td><code>NewExpenseControl</code></td></tr>
+      <tr><td>App Intents / Shortcuts</td><td>Yes, iOS 16.4+</td><td><code>app/dime/Shortcuts/</code></td></tr>
+      <tr><td>Legacy SiriKit widget config</td><td>Yes</td><td><code>WidgetConfiguration.intentdefinition</code>, <code>BudgetIntent/IntentHandler.swift</code></td></tr>
+      <tr><td>BudgetIntentUI</td><td>Stub only</td><td><code>IntentViewController</code> returns max size. It is an Xcode message-intent template</td></tr>
+      <tr><td>Custom URL scheme</td><td><code>dimeapp</code></td><td><code>Info.plist</code></td></tr>
+      <tr><td>Home-screen quick actions</td><td>Search Entries, Add Expense</td><td><code>Info.plist</code></td></tr>
+      <tr><td>iCloud / CloudKit</td><td>Yes</td><td>All four entitlement files. Container <code>iCloud.com.rafaelsoh.dime</code>, app group <code>group.com.rafaelsoh.dime</code></td></tr>
+      <tr><td>Push entitlement</td><td><code>aps-environment</code> development. Background mode is <code>remote-notification</code> only</td><td>Entitlements and <code>Info.plist</code>. <code>AppDelegate</code> only sets <code>SceneDelegate</code>. No remote-notification handler</td></tr>
+      <tr><td>Local notifications</td><td>Yes</td><td><code>NotificationScheduler</code></td></tr>
+      <tr><td>Face ID / Touch ID</td><td>Yes. Usage string is a build setting: “We need to unlock your data.”</td><td><code>INFOPLIST_KEY_NSFaceIDUsageDescription</code> in <code>project.pbxproj</code></td></tr>
+      <tr><td>Camera</td><td>Yes, receipt scan. Usage string mentions Apple Intelligence</td><td><code>ReceiptCameraView</code>, build settings</td></tr>
+      <tr><td>Photo library add</td><td>Yes, “save an image of a transaction”</td><td><code>NSPhotoLibraryAddUsageDescription</code>. The log “save day as photo” uses <code>UIImageWriteToSavedPhotosAlbum</code></td></tr>
+      <tr><td>Photo library pick</td><td>Yes, <code>PhotosPicker</code>, no read-usage string</td><td><code>ReceiptCameraView</code></td></tr>
+      <tr><td>StoreKit 1 tips</td><td>Yes</td><td><code>UnlockManager</code></td></tr>
+      <tr><td>On-device model</td><td>Weak-linked <code>FoundationModels</code>, used when iOS 26 and Feature Lab allows</td><td><code>AutoCategorizer</code>, <code>ReceiptScanner</code></td></tr>
+      <tr><td>Vision OCR</td><td>Yes</td><td><code>ReceiptScanner</code></td></tr>
+      <tr><td>Alternate app icons</td><td>4</td><td><code>SettingsAppIconView</code></td></tr>
+      <tr><td>Background task during backup</td><td>Yes. A <code>UIApplication</code> background task, not <code>BGTaskScheduler</code></td><td><code>Backups.swift</code></td></tr>
+      <tr><td>iPad orientations</td><td>Portrait, landscape, and upside-down. iPhone is portrait only</td><td><code>project.pbxproj</code></td></tr>
+      <tr><td>Haptics, Dynamic Type, custom fonts</td><td>Yes</td><td>Settings and <code>FontExtension</code></td></tr>
+    </tbody>
+  </table>
+  <h4>Widgets</h4>
+  <p>Sources under <code>app/ExpenditureWidget/</code>.</p>
+  <table>
+    <thead><tr><th>Kind</th><th>What it shows</th><th>Tap</th></tr></thead>
+    <tbody>
+      <tr><td><code>ExpenditureWidget</code></td><td>Period total and recent rows</td><td><code>dimeapp://newExpense</code> on the small widget when there are fewer than 2 rows</td></tr>
+      <tr><td><code>InsightsWidget</code></td><td>Bars and top categories</td><td><code>dimeapp://insights</code></td></tr>
+      <tr><td><code>BudgetWidget</code> / <code>LockBudgetWidget</code></td><td>One category budget</td><td><code>dimeapp://budget</code> or <code>?budget=</code>. The app ignores the name</td></tr>
+      <tr><td><code>MainBudgetWidget</code></td><td>Overall budget</td><td>Same budget link pattern</td></tr>
+      <tr><td><code>AddExpense</code></td><td>Plus button</td><td><code>dimeapp://newExpense</code></td></tr>
+      <tr><td><code>QuickAdd</code></td><td>Up to 4 templates. Logs in-process</td><td>Empty slots use <code>dimeapp://quickAdd</code></td></tr>
+      <tr><td><code>AddExpenseControl</code></td><td>Control widget</td><td><code>OpenNewExpenseIntent</code></td></tr>
+    </tbody>
+  </table>
+  <div class="callout ok"><strong>Confirmed absent</strong> after searching <code>app/</code>: Live Activities, App Clips, watchOS, Share extension, Spotlight, Handoff, document types, associated domains, HealthKit, Core Location, Contacts, Bluetooth, Keychain, auto-renewable subscriptions, Firebase, Amplitude, Mixpanel, RevenueCat.</div>
+</section>
+
+<section id="sdks">
+  <h3>7. Third-party SDKs</h3>
+  <table>
+    <thead><tr><th>Package</th><th>Version</th><th>Used?</th><th>Purpose note</th></tr></thead>
+    <tbody>
+      <tr><td>sentry-cocoa</td><td>9.35.0</td><td>Yes. Crash, hang, watchdog, traces at 0.1, plus <code>DataIntegrityLog</code> events. Debug and XCTest skip start</td><td>Sentry Android or a KMP wrapper. Linked on <code>dime</code> only. Extensions queue events into the app group</td></tr>
+      <tr><td>Popovers</td><td>1.3.2</td><td>Yes. Filter, add, and picker menus</td><td>Compose popups. No shared module required</td></tr>
+      <tr><td>ConfettiSwiftUI</td><td>1.0.1</td><td>Yes. New expense when enabled, import success, tip purchase</td><td>Compose animation</td></tr>
+      <tr><td>Alamofire</td><td>5.8.0</td><td>Linked, no import</td><td>Do not port</td></tr>
+      <tr><td>CloudKitSyncMonitor</td><td>1.2.1</td><td>Linked, no import. Status UI is custom</td><td>Do not port</td></tr>
+      <tr><td>CrookedText</td><td>0.0.1</td><td>No import</td><td>Do not port</td></tr>
+      <tr><td>IsScrolling</td><td>1.1.2</td><td>No import</td><td>Do not port</td></tr>
+      <tr><td>SwiftUI-Introspect</td><td>1.3.0</td><td>No import. Both dynamic and static products are in the link phase</td><td>Do not port</td></tr>
+      <tr><td>SwiftLint</td><td>Local binary</td><td><code>--fix</code> run script on <code>dime</code></td><td>Dev only</td></tr>
+      <tr><td>fastlane</td><td>Repo <code>Fastfile</code></td><td>Metadata and screenshots. API key stays in <code>~/.appstoreconnect/</code></td><td>Release tooling</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Vendored, not SPM: <code>AlertToast.swift</code> (toast HUD).</p>
+</section>
+
+<section id="cross">
+  <h3>8. Cross-cutting</h3>
+  <table>
+    <thead><tr><th>Area</th><th>What exists</th></tr></thead>
+    <tbody>
+      <tr><td>Crash and diagnostics</td><td>Sentry as above. <code>PrivacyInfo.xcprivacy</code> declares crash, performance, and other diagnostic data. Tracking is false. <code>NSPrivacyAccessedAPITypes</code> is empty. <code>docs/privacypolicy.md</code> says transaction data stays on device or the user’s iCloud, and Sentry must not receive amounts, notes, categories, or PII</td></tr>
+      <tr><td>Analytics</td><td>None found</td></tr>
+      <tr><td>Feature flags</td><td>Local Feature Lab toggles in the app group: <code>confetti</code>, <code>logViewLineGraph</code>, <code>budgetViewStyle</code>, <code>swapTimeLabel</code>, <code>showTransactionRecommendations</code>, <code>autoCategorise</code>, <code>scanReceipts</code>. No remote config</td></tr>
+      <tr><td>Localization</td><td>28 <code>.lproj</code> folders under <code>app/Localizations/</code>. English is about 582 keys, plus <code>Localizable.stringsdict</code>. Widget intent strings exist for en, fr, and ru and are still English in this snapshot. App Store metadata locales are a smaller set under <code>fastlane/metadata</code></td></tr>
+      <tr><td>Theming</td><td><code>colourScheme</code> 0/1/2 means system, light, dark. Semantic colors in <code>Assets.xcassets/Colors</code> with light and dark variants. Category and settings color catalogs. Fonts: Allo, Atkinson Hyperlegible Next, Fraunces, Geist Pixel, SIL OFL</td></tr>
+      <tr><td>Accessibility</td><td>Dynamic Type caps on major screens, plus labels, traits, and reduce-motion on the receipt camera. This is not a control-by-control audit</td></tr>
+      <tr><td>Logging</td><td><code>os.Logger</code> via integrity logs. No product analytics</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="config">
+  <h3>9. Configuration</h3>
+  <table>
+    <thead><tr><th>Item</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Bundle ids</td><td>App <code>com.rafaelsoh.dime</code>. Widget <code>…ExpenditureWidget</code>. Intents <code>…BudgetIntent</code> and <code>…BudgetIntentUI</code>. Tests <code>…dimeTests</code></td></tr>
+      <tr><td>Version</td><td>Marketing 3.1.1, build 3, team <code>5UNNTHMF44</code></td></tr>
+      <tr><td>Deployment</td><td>iOS 15.0. AI and some widgets are <code>#available</code> gated above that</td></tr>
+      <tr><td>Schemes</td><td><code>dime</code> (Debug test with <code>-demoData minimal</code>, launch locale <code>en</code> / region <code>SG</code>). <code>ExpenditureWidgetExtension</code></td></tr>
+      <tr><td>CI</td><td><code>.github/workflows/ios.yml</code>: PR and push to <code>main</code>, <code>xcodebuild test</code> scheme <code>dime</code>, signing off. Optional screenshot job via <code>.github/scripts/pr_screenshots.py</code></td></tr>
+      <tr><td>Secrets</td><td>Public Sentry DSN in <code>SentryBootstrap.swift</code> (called non-secret in <code>SENTRY.md</code>). Upload token is <code>SENTRY_AUTH_TOKEN</code> or a gitignored <code>.sentryclirc</code>. dSYM upload is <code>app/scripts/upload-dsyms.sh</code> on Release and archive, not on CI</td></tr>
+      <tr><td>Environments</td><td>No Debug, Staging, or Prod API flavors. One production app plus <code>#if DEBUG</code> screenshot hooks</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="tests">
+  <h3>10. Tests</h3>
+  <p>All under <code>app/dimeTests/</code>. There is no UI test target. These lock domain behavior, not screens.</p>
+  <table>
+    <thead><tr><th>File</th><th>What it locks</th></tr></thead>
+    <tbody>
+      <tr><td><code>AccountsTests</code></td><td>Transfers excluded from totals, account CRUD, CSV pairing, shortcut saves</td></tr>
+      <tr><td><code>AppLockGracePeriodTests</code></td><td>Grace periods and relaunch</td></tr>
+      <tr><td><code>AutoCategorizerTests</code></td><td>Queue, races with edits, fake model</td></tr>
+      <tr><td><code>BackupRoundTripTests</code></td><td>v1–v3 restore, merge-only, no overwrite</td></tr>
+      <tr><td><code>BudgetRolloverTests</code></td><td>Carry-in and edit transitions</td></tr>
+      <tr><td><code>CSVCurrencyTests</code></td><td>Currency column round-trip and unknown codes</td></tr>
+      <tr><td><code>CurrencyConverterTests</code></td><td>USD pivot, missing rates excluded, no 1:1 guess</td></tr>
+      <tr><td><code>CurrencyPreferencesTests</code></td><td>Digits and number-pad rules per currency</td></tr>
+      <tr><td><code>DataIntegrityLogTests</code></td><td>Sentry-safe CloudKit and disk errors</td></tr>
+      <tr><td><code>DeleteCategoryTests</code></td><td>Move versus delete fate</td></tr>
+      <tr><td><code>ExchangeRateStoreTests</code></td><td>URLs, fallbacks, cache, rate limit (<code>StubURLProtocol</code>)</td></tr>
+      <tr><td><code>MainCurrencyChangeTests</code></td><td>Relabel versus convert, resume</td></tr>
+      <tr><td><code>MoneySummingEquivalenceTests</code></td><td>Totals match legacy summing on a 240-transaction fixture</td></tr>
+      <tr><td><code>QuickAddTemplateTests</code></td><td>Cap of 4, reorder, widget URI</td></tr>
+      <tr><td><code>ReceiptScannerTests</code></td><td>Parse and pipeline with <code>FakeReader</code></td></tr>
+      <tr><td><code>StoreMigrationTests</code></td><td>Models 2–7 migrate forward</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="conflicts">
+  <h3>Conflicts resolved in code</h3>
+  <ul>
+    <li><strong>Currency helper.</strong> <code>currencyForNewTransaction()</code> returns <code>mainCurrency</code>. The multi-currency doc describes the other function, <code>currencyForNewEntry()</code>.</li>
+    <li><strong>Backup format.</strong> Code is version 3. The doc’s “version 2” sentence is behind the code. Settings copy says daily backups. The timer is 20 hours (<code>backupInterval = 20 * 60 * 60</code>).</li>
+    <li><strong><code>dimeapp://budget?budget=</code> and <code>quickAdd</code>.</strong> Tab switch only. Confirmed in <code>HomeView.open</code>.</li>
+    <li><strong>Sentry.</strong> Not crash-only. Hangs, watchdog, sampled traces, and integrity events are on in release (<code>SentryBootstrap.swift</code>).</li>
+    <li><strong>Five SPM packages</strong> have no Swift imports: Alamofire, CloudKitSyncMonitor, CrookedText, IsScrolling, SwiftUI-Introspect. Treat them as unused until someone shows a non-import use.</li>
+    <li><strong>Subscriptions</strong> in the App Store keywords and suggested categories are labels, not StoreKit subscriptions. StoreKit product IDs are tip SKUs only.</li>
+  </ul>
+</section>
+
+<section id="coverage">
+  <h3>Coverage and partial reads</h3>
+  <p>Every product Swift file was assigned. These were sampled rather than read line by line, so small behaviors inside them can still be missing:</p>
+  <ul>
+    <li><code>ViewExtension.swift</code> (about 1,400 lines of glass and layout modifiers)</li>
+    <li>Interior of <code>LogView</code> date steppers and <code>TransactionView</code> note and recurring subviews</li>
+    <li><code>TransactionCategoryPicker</code> grid</li>
+    <li><code>AlertToast.swift</code> beyond the one toast on <code>HomeView</code></li>
+    <li>Later persistence lines in <code>ReceiptScanner.swift</code> (architecture and tests were covered)</li>
+    <li>Widget asset catalogs and the BudgetIntentUI storyboard (no logic found in the controller)</li>
+  </ul>
+  <p><code>SceneDelegate~.swift</code> is on disk and not in the Xcode target.</p>
+</section>
+
+<section id="stop">
+  <h3>Review stop</h3>
+  <div class="callout stop"><strong>Phases 2–4 were not started.</strong> Shared versus Android classification, slices, and tasks wait until this map is accepted.</div>
+  <p>Decisions that change the slice plan:</p>
+  <ol>
+    <li>Android UI is native Jetpack Compose, and iOS keeps SwiftUI and only later consumes KMP. <code>AGENTS.md</code> still says Compose Multiplatform and that the iOS host will embed the shared framework. Those are different module shapes.</li>
+    <li>iCloud sync, widgets, Shortcuts, and Apple Intelligence have no direct Android equivalent. Phase 2 should mark them platform-specific instead of forcing a shared design.</li>
+    <li>Budget and insights math currently sits in SwiftUI files. Moving it to <code>commonMain</code> means extracting it from views, not only porting <code>DataController</code>.</li>
+  </ol>
+</section>
+</main>
+</div>
+</body>
+</html>
