@@ -98,6 +98,22 @@ variables that `.cursor/mcp.json` reads and reload MCP servers in Cursor.
 
 Skill names do not include the category, so `/install-ktlint` works as before.
 
+## Local tools
+
+Command-line tools the skills call through the shell. They are not MCP servers and have no entry in
+`mcp.json`.
+
+| Tool | Used by | Install |
+|------|---------|---------|
+| **Android CLI** 1.1+ | `android-device-runtime` Level 2 (`layout`, `input`, `screen capture`); official Android skills on demand | [Android CLI](https://developer.android.com/tools/agents/android-cli), then `android update` |
+
+- Official Android skills are installed on demand, not vendored: `android skills add <name> --agent=cursor`
+  writes `~/.cursor/skills/<name>/`. With `--project=<root>` it writes `<root>/.cursor/skills/<name>/`,
+  which `harness.json` does not track; commit such a folder only on purpose. Do not use `--all`.
+- `android skills add android-cli --agent=cursor` installs Google's skill for the CLI itself.
+- The CLI collects usage data (command and flag names, not values). Opt out with `--no-metrics`, or add
+  that flag to `~/.androidrc` to apply it to every call.
+
 ## MCP servers
 
 The template `mcp.json` ships these servers. Secrets use `${env:NAME}` so the file can be committed
@@ -110,7 +126,6 @@ The template `mcp.json` ships these servers. Secrets use `${env:NAME}` so the fi
 | **Framelink MCP for Figma** | `FIGMA_API_KEY` | [npm](https://www.npmjs.com/package/figma-developer-mcp) |
 | **maestro** | Maestro CLI installed | [Maestro](https://docs.maestro.dev/) |
 | **firebase** | `firebase login`; `--only crashlytics,remoteconfig` | [Firebase MCP](https://firebase.google.com/docs/cli/mcp-server) |
-| **android-skills** | none | [npm](https://www.npmjs.com/package/android-skills-mcp) |
 | **kotlinlang** | none | [Kotlin documentation MCP](https://github.com/Kotlin/kotlin-agent-skills#readme), `https://mcp.kotlinlang.org/mcp` |
 
 Remove servers the project does not use. Optional servers to add by hand:
@@ -129,10 +144,6 @@ Remove servers the project does not use. Optional servers to add by hand:
 }
 ```
 
-**Unresolved:** the debugging skills can drive a device through an `android-mcp` server that provides
-`mobile_*` tools. No server for this is configured yet; check package name, maintenance and license before
-adding one. Until then those skills fall back to `adb`.
-
 ## Third-party skills
 
 These skills are vendored and modified to pass `validate.sh` (ASCII, US spelling, links to skills the
@@ -145,8 +156,10 @@ a community rule disagreed with official Kotlin docs, the rule was edited to mat
 | `kotlin-tooling-native-build-performance` | [Kotlin/kotlin-agent-skills](https://github.com/Kotlin/kotlin-agent-skills) (JetBrains, official) | `087f5689c1934135ed58718cdf524525e452b7e9` | Apache-2.0 |
 | `kmp-app-architecture`, `kmp-ios-build`, `kmp-testing-strategy`, `kmp-sheets-keyboard`, `kmp-strings-localization` | [filippkowalski/kmp-skills-by-filip](https://github.com/filippkowalski/kmp-skills-by-filip) (community) | `13211c14104ef03a25cbce0edd56f3b6ff21c2df` | MIT |
 
-Not vendored: Google's [android/skills](https://github.com/android/skills), because the `android-skills` MCP
-already serves them on demand (for example `jetpack-compose-performance`, `edge-to-edge`, `navigation-event`).
+Not vendored: Google's [android/skills](https://github.com/android/skills). The skills install them on
+demand with the Android CLI (see [Local tools](#local-tools)), for example `jetpack-compose-performance`,
+`edge-to-edge`, `navigation-event` and `android-profiler`. `android skills add` overwrites local edits, so a
+modified copy in the template would drift.
 
 To update a vendored skill, copy the new upstream file over it, reapply the changes listed in its provenance
 line, update the commit, and run `validate.sh`.

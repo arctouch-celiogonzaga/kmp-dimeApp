@@ -14,7 +14,7 @@ pasting it only when needed.
 flowchart TD
     hyp["Agent forms hypotheses from code + bug"] --> logs["Agent adds targeted logs (detected logger + session tag)"]
     logs --> dev{"adb devices?"}
-    dev -->|yes| auto["Agent: installDebug, launch, reproduce (android-mcp), adb logcat -d -s TAG"]
+    dev -->|yes| auto["Agent: installDebug, launch, reproduce (Android CLI), adb logcat -d -s TAG"]
     dev -->|no| manual["You: reproduce and paste logcat by tag"]
     auto --> read["Agent interprets logcat vs hypotheses"]
     manual --> read
@@ -29,7 +29,7 @@ flowchart TD
 | ---- | --------------------------------- | --------------- |
 | Add logs | Agent | Agent |
 | Build & install | Agent (`./gradlew installDebug`) | You |
-| Reproduce | Agent via `android-mcp` (you do login/gestures it cannot script) | You |
+| Reproduce | Agent via the Android CLI (you do login/gestures it cannot script) | You |
 | Collect logcat | Agent (`adb logcat -d -s TAG`) | You (paste) |
 | Diagnose & fix | Agent | Agent |
 | Remove logs | Agent | Agent |
@@ -38,8 +38,9 @@ flowchart TD
 
 - **Manual fallback:** nothing special - you reproduce and paste logcat.
 - **Automated path:** `adb` on `PATH` and a device/emulator connected
-  (`adb devices` lists it). Optional: the `android-mcp` server to let the agent
-  drive the app (install, launch, tap, type, screenshot).
+  (`adb devices` lists it). Optional: the
+  [Android CLI](https://developer.android.com/tools/agents/android-cli) 1.1+ to
+  let the agent drive the app (read the screen, tap, type, screenshot).
 
 ## How to use
 
@@ -64,7 +65,7 @@ Agent: Hypothesis: the repository mapper drops items. Adding one log at the
          Log.d("AT_DEBUG_feed", "raw=${response.items.size} mapped=${mapped.size}")
 Agent: adb devices -> emulator-5554 found. Collecting automatically.
        ./gradlew installDebug && adb logcat -c
-       (launch + reproduce via android-mcp)
+       (launch + reproduce via android input)
        adb logcat -d -s AT_DEBUG_feed:*
        -> AT_DEBUG_feed: raw=20 mapped=0
 Agent: The network is fine; the mapper returns 0. Root cause is FeedMapper

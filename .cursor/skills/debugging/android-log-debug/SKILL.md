@@ -3,7 +3,7 @@ name: android-log-debug
 description: >-
   Guided logcat debugging loop for native Android behavior bugs. The agent
   instruments the code with targeted logs, then collects logcat itself via adb
-  when a device is available (driving the app with android-mcp when possible),
+  when a device is available (driving the app with the Android CLI when installed),
   or has the user reproduce and paste as a fallback. It iterates to the root
   cause, adds a regression test, and removes the temporary logs. Use for wrong
   values, unexpected state, or misbehaving flows that do not crash.
@@ -20,7 +20,8 @@ metadata:
 - Routed here by [`android-debug`](../android-debug/SKILL.md); can also be used directly.
 
 For crashes use [`android-crash-analysis`](../android-crash-analysis/SKILL.md);
-for jank/memory use `perfetto-trace-analysis` (via `android-skills` MCP).
+for jank/memory use Google's `android-profiler` skill
+(`android skills add android-profiler --agent=cursor`).
 
 ## Automation-first
 
@@ -30,8 +31,8 @@ on-device mechanics (device gate, install/launch, drive, collect) are provided b
 highest available capability level:
 
 - **Level 1 (adb + device/emulator):** runs `adb logcat` itself. No paste needed.
-- **Level 2 (adb + `android-mcp`):** also drives the app to reproduce
-  (install, launch, tap, type, screenshot).
+- **Level 2 (adb + Android CLI):** also drives the app to reproduce
+  (read the screen, tap, type, screenshot).
 - **Level 0 (fallback):** no reachable device, or the repro needs human
   judgment/login - the user reproduces and pastes logcat.
 
@@ -82,7 +83,7 @@ Guidelines:
 
 Decide the collection path before anything else. Delegate the device gate to
 [`android-device-runtime`](../android-device-runtime/SKILL.md), which checks with
-`adb devices` / `mobile_list_available_devices`, and - if you said a device is
+`adb devices`, and - if you said a device is
 running but it cannot be seen - STOPs and asks rather than falling back silently.
 If a device is available, use the automated path (3a); otherwise use the manual
 fallback (3b).
@@ -91,7 +92,7 @@ fallback (3b).
 
 Hand the on-device mechanics to
 [`android-device-runtime`](../android-device-runtime/SKILL.md): install/launch the
-debug build, drive the flow with `android-mcp` (asking the user only for
+debug build, drive the flow with the Android CLI (asking the user only for
 human-only steps like login/gesture), and capture the buffer **filtered by this
 session's tag**:
 
@@ -158,7 +159,7 @@ copy-pasteable into the PR description.
 - Hypothesis: list renders empty because the repository maps an empty page.
 - Instrument: `Log.d("AT_DEBUG_feed", "raw=${response.items.size} mapped=${mapped.size}")`
   at the repository mapping boundary.
-- Collect: `./gradlew installDebug` + `mobile_launch_app`, then
+- Collect: `./gradlew installDebug` + `adb shell am start`, then
   `adb logcat -d -s AT_DEBUG_feed:*` -> `raw=20 mapped=0`
   (fallback: user pastes the same line).
 - Diagnosis: mapping is the culprit, not the network.

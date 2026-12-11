@@ -3,13 +3,13 @@ name: android-device-runtime
 description: >-
   Shared primitive for interacting with a connected Android device/emulator:
   find and gate on a device, install and launch the app, drive it to reproduce a
-  flow (android-mcp when scriptable), collect logcat / the crash buffer via adb,
+  flow (Android CLI when installed), collect logcat / the crash buffer via adb,
   and capture evidence (screenshots, screen recordings). Use standalone to run a
   build, verify a change on-device, smoke-test a flow, or capture visual evidence
   for a PR; or as a step for android-debug, android-log-debug, and
   android-crash-analysis, which delegate all device interaction here.
 metadata:
-  tags: android, device, emulator, adb, android-mcp, logcat, evidence, screenshot, mobile
+  tags: android, device, emulator, adb, android-cli, logcat, evidence, screenshot, mobile
 ---
 
 # Android device runtime
@@ -41,15 +41,11 @@ This skill does not diagnose or fix; it runs the app and returns artifacts
   (login, real gesture, external hardware) - the user runs it and pastes back.
 - **Level 1 (adb + device/emulator):** the agent installs/launches and reads
   logcat itself via `adb`.
-- **Level 2 (adb + `android-mcp`):** the agent also drives the UI
-  (`mobile_launch_app`, `mobile_press_button`, `mobile_type_keys`,
-  `mobile_take_screenshot`, `mobile_start_screen_recording`).
+- **Level 2 (adb + Android CLI 1.1 or later):** the agent also reads the screen
+  (`android layout`), drives the UI (`android input`) and takes screenshots
+  (`android screen capture`).
 
 Prefer the highest available level; fall back explicitly, never silently.
-
-> **Unresolved:** the harness `.cursor/mcp.json` does not configure an `android-mcp` server or any server
-> that provides the `mobile_*` tools yet. Unless the project has added one, Level 2 is unavailable: say so
-> and use Level 1.
 
 ## 1) Device gate (always first)
 
@@ -58,12 +54,15 @@ available - check for one:
 
 ```bash
 adb devices
+command -v android && android -V   # Level 2 needs 1.1 or later
 ```
 
-or `mobile_list_available_devices` via `android-mcp`.
-
-- If a device/emulator is listed, pick it and continue.
-- If none is listed, drop to Level 0 (ask the user to reproduce/paste).
+- If a device/emulator is listed, pick it and continue. With more than one,
+  pass `--device=<serial>` to every `android` command.
+- If none is listed, ask before starting an emulator (`android emulator list`,
+  then `android emulator start <avd>`); otherwise drop to Level 0 (ask the user
+  to reproduce/paste).
+- If `android` is missing or older than 1.1, say so and use Level 1.
 - If the user said a device is running (e.g. an emulator) but the check does not
   list it, **STOP and ask** them to help (unlock, authorize USB debugging,
   reconnect) rather than proceeding on the assumption that there is no device.
@@ -71,7 +70,7 @@ or `mobile_list_available_devices` via `android-mcp`.
 ## 2) Install and launch
 
 - Build/install the debug build: `./gradlew installDebug` (or a variant-specific
-  install task), or `mobile_install_app` via `android-mcp`.
+  install task).
 - Clear the log buffer and launch:
 
 ```bash
@@ -79,12 +78,27 @@ adb logcat -c
 adb shell am start -n <applicationId>/<activity>
 ```
 
-or `mobile_launch_app`. Confirm the app is in the foreground before driving it.
+Confirm the app is in the foreground before driving it.
 
 ## 3) Drive and reproduce
 
-- Agree on the exact steps that trigger the target flow, then drive them with
-  `android-mcp` (`mobile_press_button`, `mobile_type_keys`, taps, swipes).
+- Agree on the exact steps that trigger the target flow, then drive them.
+- Level 2: read the screen with `android layout --flat -o <file>.json`. Always
+  pass `-o`: the first run installs a helper app and prints a notice to stdout
+  ahead of the JSON. Then act with `android input`, using selectors on `text`,
+  `desc`, `id` or `class` (case-insensitive substrings; `/regex/` for exact):
+
+```bash
+android input tap "text=Search settings" --match=first --wait=3000
+android input text "wifi" "class=EditText" --wait=3000
+android input key back   # also: scroll, swipe; see android input --help
+```
+
+  Each command prints a JSON `status` and exits 1 on `no_matches`. Re-read the
+  layout after every action; if a tap succeeds but the screen does not change,
+  tap the clickable parent's `center` with `adb shell input tap <x> <y>`.
+- Level 1: `adb shell input tap <x> <y>` / `swipe` / `text`, with coordinates
+  the user gives you.
 - For accumulation/threshold behavior, repeat the mechanism the required number
   of times rather than assuming a single pass reproduces it.
 - If a specific step needs human judgment (login, biometric, a real-world
@@ -104,15 +118,15 @@ adb logcat -d -s <SESSION_TAG>:*
 adb logcat -d -b crash
 ```
 
-  or `mobile_list_crashes` + `mobile_get_crash` via `android-mcp`.
 - Return the captured output to the calling skill; do not fabricate or trim to
   fit a hypothesis.
 
 ## 5) Capture evidence
 
-- Screenshot: `mobile_take_screenshot` (or `adb exec-out screencap -p > <file>.png`).
-- Short recording for multi-step flows: `mobile_start_screen_recording` /
-  the matching stop tool (or `adb shell screenrecord`).
+- Screenshot: `android screen capture -o <file>.png` (Level 1:
+  `adb exec-out screencap -p > <file>.png`). Look at the PNG before citing it.
+- Short recording for multi-step flows: `adb shell screenrecord` (the Android
+  CLI has no recorder).
 - Capture **before and after** the fix when the change is visual or behavioral,
   so [`android-change-report`](../android-change-report/SKILL.md) can embed the
   artifacts as reviewer evidence.
@@ -124,6 +138,9 @@ adb logcat -d -b crash
 - Runtime interaction is **read-only diagnosis**: installing/launching the debug
   build and driving the agreed flow is fine, but do not change device or app
   state beyond what the repro needs, and do not modify production code here.
+  The one expected side effect: the first `android layout` or `android input`
+  installs `com.android.cli.interact.instrumentation` on the device. Mention it
+  in the handoff.
 - Never capture or log secrets, tokens, credentials, or PII. Redact before
   quoting logs; avoid screenshots of sensitive screens (or mask them).
 - Never assert "no device" from assumption - run the device gate first.

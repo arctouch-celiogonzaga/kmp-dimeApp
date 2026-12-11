@@ -15,7 +15,7 @@ Authoritative sources:
 - Baseline Profiles - https://developer.android.com/topic/performance/baselineprofiles/overview
 - Strong skipping mode - https://developer.android.com/develop/ui/compose/performance/stability/strongskipping
 - Compose compiler options (Kotlin) - https://kotlinlang.org/docs/compose-compiler-options.html
-- Deep audits: Google's `jetpack-compose-performance` skill, served by the `android-skills` MCP
+- Deep audits: Google's `jetpack-compose-performance` skill (`android skills add jetpack-compose-performance --agent=cursor`)
 
 The Compose phases are **Composition -> Layout -> Drawing**. Most performance work is about reducing
 work in Composition (recomposition) and deferring state reads to the latest phase that needs them.
@@ -49,7 +49,7 @@ Items(items = visible)
 ```
 
 Verify with the Compose compiler reports/metrics and a trace rather than guessing; for a deep audit, use
-`jetpack-compose-performance` through the `android-skills` MCP.
+`jetpack-compose-performance`, installed with the Android CLI.
 
 ## 2. Defer state reads (read as late as possible)
 

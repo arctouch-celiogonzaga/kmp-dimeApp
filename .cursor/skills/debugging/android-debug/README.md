@@ -11,8 +11,8 @@ fallback - then iterates to the root cause with a minimal fix and a regression t
 ## The workflow
 
 `android-debug` is a **router**. It classifies the bug and delegates to a focused
-skill; performance work reuses the existing `perfetto-trace-analysis` skill from
-the `android-skills` MCP instead of reimplementing it.
+skill; performance work reuses Google's `android-profiler` skill, installed with
+the Android CLI, instead of reimplementing it.
 
 Beyond reactive debugging, use it **proactively after implementing a change**:
 the workflow ends by running the app and reading logcat / the crash buffer, so a
@@ -40,7 +40,7 @@ flowchart TD
     router --> triage["triage + reproduction gate"]
     triage -->|crash| crash[["skill: android-crash-analysis"]]
     triage -->|behavior| logskill[["skill: android-log-debug"]]
-    triage -->|performance| perf[["skill: perfetto-trace-analysis"]]
+    triage -->|performance| perf[["skill: android-profiler"]]
     crash -->|production trace| crashlytics[["skill: firebase-crashlytics"]]
     crash --> repro{"reproduce / confirm?"}
     logskill --> repro
@@ -88,7 +88,7 @@ flowchart TD
 | Router | [`android-debug`](SKILL.md) | Triage + shared loop (reproduce -> localize -> reduce -> fix -> guard) + guardrails |
 | Crash / ANR | [`android-crash-analysis`](../android-crash-analysis/SKILL.md) | Two modes: proactively run the app after a change to catch new crashes, or analyze a crash report (via `firebase-crashlytics`, `android-device-runtime`, or a pasted trace) and map it to app code |
 | Wrong behavior | [`android-log-debug`](../android-log-debug/SKILL.md) ([usage](../android-log-debug/README.md)) | Detect the project logger, add targeted logs, collect logcat via `adb` (or paste), iterate, then remove the temporary logs |
-| Performance / jank | `perfetto-trace-analysis` (`android-skills` MCP) | Trace-based latency/jank/memory analysis (reused, not reimplemented) |
+| Performance / jank | `android-profiler` (Google, via `android skills add`) | Trace-based latency/jank/memory analysis (reused, not reimplemented) |
 | Device interaction | [`android-device-runtime`](../android-device-runtime/SKILL.md) ([usage](../android-device-runtime/README.md)) | Shared primitive: device gate, install/launch, drive/reproduce, collect logcat/crash buffer, capture screenshots/recordings |
 | Regression guard (on-device) | [`android-instrumented-test-generator`](../../testing/android-instrumented-test-generator/SKILL.md) ([usage](../../testing/android-instrumented-test-generator/README.md)) | Generate `androidTest` tests: Compose UI, Espresso, and measurement/accumulation guards |
 | Reviewer report | [`android-change-report`](../android-change-report/SKILL.md) ([usage](../android-change-report/README.md)) | Emit a reviewer-facing outcome summary (reproduction, fix, verification, evidence), copy-pasteable into a PR |
@@ -101,10 +101,10 @@ flowchart TD
   logcat itself (`adb logcat -d -s <TAG>`), install/launch the debug build, and
   read crash buffers - no paste needed. There is no logcat MCP tool; automation
   comes from `adb` via the shell. See [`android-log-debug` usage](../android-log-debug/README.md).
-- **`android-mcp` server (optional):** lets the agent drive the app to reproduce
-  (`mobile_launch_app`, `mobile_take_screenshot`, `mobile_start_screen_recording`)
-  and pull crash reports (`mobile_list_crashes`, `mobile_get_crash`). All of this
-  device interaction is centralized in
+- **[Android CLI](https://developer.android.com/tools/agents/android-cli) 1.1+
+  (optional):** lets the agent read the screen, drive the app to reproduce
+  (`android layout`, `android input`) and take screenshots
+  (`android screen capture`). All of this device interaction is centralized in
   [`android-device-runtime`](../android-device-runtime/SKILL.md).
 - **Firebase MCP + Crashlytics (optional, for production crashes):** the Firebase
   MCP (`firebase-tools`) exposes Crashlytics data tools when the `crashlytics`
@@ -114,10 +114,10 @@ flowchart TD
   events/stack traces); the crash branch delegates production-crash retrieval to
   it. See [its setup guide](../firebase-crashlytics/references/setup.md) for
   the one-time setup.
-- **`android-skills` MCP (only for the performance branch):** `perfetto-trace-analysis`
-  is not a local file in this template - the router fetches it on demand from the
-  `android-skills` MCP (`search_skills` / `get_skill`). If that server is not
-  configured, capture a Perfetto/system trace and analyze it manually instead.
+- **Google's `android-profiler` skill (only for the performance branch):** not a
+  local file in this template. Install it on demand with
+  `android skills add android-profiler --agent=cursor`. Without the Android CLI,
+  capture a Perfetto/system trace and analyze it manually instead.
 
 ## Guardrails
 

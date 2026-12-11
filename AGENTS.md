@@ -103,11 +103,18 @@ token into the file.
 | **Atlassian** | Jira issues and acceptance criteria | OAuth on first use |
 | **maestro** | Run and author Maestro UI flows | Maestro CLI installed |
 | **firebase** | Crashlytics and Remote Config | `firebase login` (see `firebase-crashlytics` skill) |
-| **android-skills** | On-demand Android guidance (for example `perfetto-trace-analysis`) | none |
 | **kotlinlang** | Official Kotlin and KMP documentation | none |
 
 Dime has no design files, so Figma is not configured. Production crashes for the iOS app go to Sentry (see
 `SENTRY.md`), not Crashlytics.
+
+## Local tools
+
+| Tool | Use for | Needs |
+|------|---------|-------|
+| **Android CLI** | Read and drive a device or emulator (`android layout`, `android input`, `android screen capture`); install official Android skills (`android skills add <name> --agent=cursor`) | `android` 1.1+ on `PATH` |
+
+Dime has no Android host yet, so the device commands apply once the Android app module exists.
 
 ## Git workflow
 

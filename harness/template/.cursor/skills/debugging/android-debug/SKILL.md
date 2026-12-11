@@ -34,7 +34,7 @@ Classify the bug first, then hand off to the specialized skill.
 | ------ | -------- | -------- |
 | App terminates, `FATAL EXCEPTION`, stack trace, ANR dialog | **Crash** | [`android-crash-analysis`](../android-crash-analysis/SKILL.md) |
 | Wrong values, unexpected state, flow that misbehaves without crashing | **Behavior** | [`android-log-debug`](../android-log-debug/SKILL.md) |
-| Jank, dropped frames, slow startup, memory growth | **Performance** | `perfetto-trace-analysis` (via `android-skills` MCP; do not reimplement) |
+| Jank, dropped frames, slow startup, memory growth | **Performance** | Google's `android-profiler` (`android skills add android-profiler --agent=cursor`; do not reimplement) |
 
 When a bug spans categories (for example a crash triggered by bad state),
 start with the crash to get the failing frame, then use the log loop to explain
@@ -53,7 +53,7 @@ flowchart TD
     router --> triage["triage + reproduction gate"]
     triage -->|crash| crash[["skill: android-crash-analysis"]]
     triage -->|behavior| logskill[["skill: android-log-debug"]]
-    triage -->|performance| perf[["skill: perfetto-trace-analysis"]]
+    triage -->|performance| perf[["skill: android-profiler"]]
     crash -->|production trace| crashlytics[["skill: firebase-crashlytics"]]
     crash --> repro{"reproduce / confirm?"}
     logskill --> repro
@@ -79,7 +79,7 @@ flowchart TD
    reachable it falls back to the user reproducing and pasting.
    - **Device gate.** Never assert device absence from assumption - the device
      gate in [`android-device-runtime`](../android-device-runtime/SKILL.md) checks
-     first (`mobile_list_available_devices` / `adb devices`) and, if you said a
+     first (`adb devices`) and, if you said a
      device is running but it cannot be seen, STOPs and asks rather than inferring.
    - **Attempt reproduction first.** If the failure cannot be reproduced, or no
      device is reachable, say so explicitly and ask - never slide into a fix
