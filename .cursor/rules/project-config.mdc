@@ -19,10 +19,9 @@ Use repo-relative paths only; never commit machine-specific absolute paths such 
 mode: "migration"
 source_platforms: "ios"
 targets: "android, ios"
-# The KMP modules do not exist yet. Fill these when the first one is created (TODO(owner)).
-shared_module_dir: "{{SHARED_MODULE_DIR}}"   # e.g. shared
-compose_app_dir: "{{COMPOSE_APP_DIR}}"       # e.g. composeApp
-android_host_dir: "{{ANDROID_HOST_DIR}}"     # e.g. androidApp, or the composeApp android target
+# Module names: owner decision 8 in docs/migration/plan.md.
+shared_module_dir: "shared"
+android_host_dir: "androidApp"               # native Jetpack Compose (decision 0001)
 ios_host_dir: "app"                          # app/dime.xcodeproj is the permanent iOS host
 
 ## Source app (migration mode only)
@@ -47,10 +46,10 @@ shared conventions are in `testing-coverage.mdc`.
 ### Shared
 
 project_root: "."
-kmp_module_dir: "{{KMP_MODULE_DIR}}"
-common_main_dir: "{{COMMON_MAIN_DIR}}"
-common_tests_dir: "{{COMMON_TESTS_DIR}}"
-test_framework: "{{TEST_FRAMEWORK}}"
+kmp_module_dir: "shared"
+common_main_dir: "shared/src/commonMain"
+common_tests_dir: "shared/src/commonTest"
+test_framework: "kotlin.test"
 test_doubles_strategy: "{{TEST_DOUBLES_STRATEGY}}"
 coroutines_test_lib: "{{COROUTINES_TEST_LIB}}"
 flow_test_lib: "{{FLOW_TEST_LIB}}"
@@ -90,16 +89,16 @@ main_dispatcher_rule: "{{MAIN_DISPATCHER_RULE_OPTIONAL}}"
 Used by `android-instrumented-test-generator` for the `androidTest` source set. These keys apply only to that
 skill; examples are in the skill's Configuration section.
 
-android_module_dir: "{{ANDROID_MODULE_DIR}}"
-main_dir: "{{MAIN_DIR}}"
-instrumented_tests_dir: "{{INSTRUMENTED_TESTS_DIR}}"
-ui_test_framework: "{{UI_TEST_FRAMEWORK}}"
-test_framework: "{{ANDROID_TEST_FRAMEWORK}}"
-test_doubles_strategy: "{{ANDROID_TEST_DOUBLES_STRATEGY}}"
-coroutines_test_lib: "{{ANDROID_COROUTINES_TEST_LIB}}"
-compose_test_rule: "{{COMPOSE_TEST_RULE_OPTIONAL}}"
-hilt_test: "{{HILT_TEST_OPTIONAL}}"
-gradle_module_path: "{{ANDROID_GRADLE_MODULE_PATH_OPTIONAL}}"
+android_module_dir: "androidApp"
+main_dir: "androidApp/src/main/kotlin/com/rafaelsoh/dime"
+instrumented_tests_dir: "androidApp/src/androidTest/kotlin/com/rafaelsoh/dime"
+ui_test_framework: "androidx.compose.ui:ui-test-junit4"
+test_framework: "junit4"
+test_doubles_strategy: "fakes"
+coroutines_test_lib: "kotlinx-coroutines-test"
+compose_test_rule: "createEmptyComposeRule"   # deep-link tests launch MainActivity with their own intents
+hilt_test: ""                                 # Koin, not Hilt (decision 0007)
+gradle_module_path: ":androidApp"
 
 ## Reference examples
 

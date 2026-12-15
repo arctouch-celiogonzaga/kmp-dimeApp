@@ -1,7 +1,8 @@
 # Agents
 
-Dime is a personal finance tracker that ships today as a native iOS app (Swift). This repository converts it
-to Kotlin Multiplatform (KMP) and Compose Multiplatform (CMP) for Android and iOS. Agents deliver scoped
+Dime is a personal finance tracker that ships today as a native iOS app (Swift). This repository moves its
+logic to Kotlin Multiplatform (KMP), shared by the iOS app and a new native Android app built with Jetpack
+Compose. The iOS app keeps its SwiftUI. Agents deliver scoped
 ticket work from ticket to PR: read the ticket, implement against the architecture and the existing app,
 test, open a PR, and self-review before human approval. Match what the app already does before introducing
 new patterns.
@@ -28,11 +29,11 @@ app/                       # native iOS app (Swift) and the permanent iOS host
   dime/                    # app sources
   dimeTests/               # iOS unit tests
   BudgetIntent/, BudgetIntentUI/, ExpenditureWidget/   # app extensions
-shared/                    # planned, not created yet: shared Kotlin (commonMain, androidMain, iosMain)
-composeApp/                # planned, not created yet: shared Compose Multiplatform UI
+shared/                    # shared Kotlin (commonMain, androidMain, iosMain); framework name Shared
+androidApp/                # planned, not created yet: native Android app (Jetpack Compose)
 ```
 
-The Android host and the final module names are TODO(owner); update this section and
+Module names come from owner decision 8 in `docs/migration/plan.md`; update this section and
 `project-config.mdc` when the first KMP module is created.
 
 ### Migration mode
@@ -48,8 +49,14 @@ The Android host and the final module names are TODO(owner); update this section
 - **iOS build:** `xcodebuild -project app/dime.xcodeproj -scheme dime -destination 'generic/platform=iOS Simulator' build`
 - **iOS tests:** `xcodebuild test -project app/dime.xcodeproj -scheme dime -destination 'id=<simulator-udid>' CODE_SIGNING_ALLOWED=NO`
   (CI picks the newest iPhone simulator; see `.github/workflows/ios.yml`)
-- **Gradle (shared, Android, quality):** not set up yet. Add `allTests`, `assembleDebug`,
-  `testDebugUnitTest` and the quality tasks here when the first KMP module is created.
+- **Shared tests (Android host and iOS simulator):** `./gradlew :shared:allTests`
+  (needs JDK 17+; Android Studio's bundled JBR works as `JAVA_HOME`)
+- **Android build:** `./gradlew :androidApp:assembleDebug`
+- **Android unit tests (includes Konsist):** `./gradlew :androidApp:testDebugUnitTest`
+- **Android instrumented tests (device or emulator):** `./gradlew :androidApp:connectedDebugAndroidTest`
+- **Quality (ktlint, detekt, Android Lint, Kover):** `./gradlew qualityCheck`; `./gradlew ktlintFormat` fixes formatting
+- **Generated resources:** `python3 scripts/convert-strings.py` and `python3 scripts/generate-colors.py`
+  (CI: `.github/workflows/android.yml`)
 
 ## Harness catalog
 
@@ -63,7 +70,7 @@ installer and are overwritten on update: do not edit them by hand. `AGENTS.md`, 
 |------|-------|---------|
 | `project-config` | When relevant | Project modules, targets, source sets, test stack, source-app paths |
 | `kmp-shared-code` | Files in `src/commonMain` | `commonMain` purity, `expect`/`actual`, injected dispatchers |
-| `compose-performance` | When relevant | Compose and CMP stability, state reads, `remember`, lazy keys, modifiers |
+| `compose-performance` | When relevant | Compose stability, state reads, `remember`, lazy keys, modifiers |
 | `kotlin-clean-code` | When relevant | Idiomatic Kotlin and semantic clean code |
 | `architecture-konsist` | When relevant | Layer boundaries and naming, verified by Konsist |
 | `testing-coverage` | When relevant | Coverage policy and shared KMP test-generator conventions |

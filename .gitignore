@@ -16,6 +16,17 @@ fastlane/report.xml
 fastlane/README.md
 scripts/appstore-screenshots/out/
 
+## Gradle, Kotlin and Android (shared and androidApp modules)
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+*.keystore
+*.jks
+
 ## Sentry auth. The public DSN is committed; the upload token is not.
 # Repo-root sentry-cli config ([auth] token=). Also ignores a copy anywhere else in the tree.
 /.sentryclirc
