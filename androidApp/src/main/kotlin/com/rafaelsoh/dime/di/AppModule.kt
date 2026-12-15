@@ -19,14 +19,20 @@ import com.rafaelsoh.dime.data.db.RoomTemplateTransactionRepository
 import com.rafaelsoh.dime.data.db.RoomTransactionRepository
 import com.rafaelsoh.dime.data.db.buildDimeDatabase
 import com.rafaelsoh.dime.data.db.dimeDatabaseBuilder
+import com.rafaelsoh.dime.domain.category.usecase.AddSuggestedCategoryUseCase
+import com.rafaelsoh.dime.domain.category.usecase.DeleteCategoryUseCase
+import com.rafaelsoh.dime.domain.category.usecase.MoveCategoryUseCase
+import com.rafaelsoh.dime.domain.category.usecase.SaveCategoryUseCase
 import com.rafaelsoh.dime.navigation.BudgetFinder
 import com.rafaelsoh.dime.navigation.DimeNavigator
 import com.rafaelsoh.dime.settings.DimeSettings
 import com.rafaelsoh.dime.time.DispatcherProvider
+import com.rafaelsoh.dime.ui.category.CategoriesViewModel
 import okio.Path.Companion.toPath
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 val appModule =
     module {
@@ -58,4 +64,10 @@ val appModule =
 
         factory { BudgetFinder(get(), get()) }
         viewModel { DimeNavigator(get()) }
+
+        factory { SaveCategoryUseCase(get(), get()) { Uuid.random().toString() } }
+        factory { AddSuggestedCategoryUseCase(get(), get()) { Uuid.random().toString() } }
+        factory { MoveCategoryUseCase(get()) }
+        factory { DeleteCategoryUseCase(get()) }
+        viewModel { CategoriesViewModel(get(), get(), get(), get(), get(), get()) }
     }

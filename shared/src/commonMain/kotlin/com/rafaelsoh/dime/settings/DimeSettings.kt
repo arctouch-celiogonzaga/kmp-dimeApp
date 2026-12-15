@@ -23,6 +23,8 @@ object SettingKeys {
     val numberEntryType = intPreferencesKey("numberEntryType")
     val showUpcomingTransactions = booleanPreferencesKey("showUpcomingTransactions")
     val appFont = intPreferencesKey("appFont")
+    val incomeTracking = booleanPreferencesKey("incomeTracking")
+    val categorySuggestions = booleanPreferencesKey("categorySuggestions")
 }
 
 class DimeSettings(
@@ -71,4 +73,12 @@ class DimeSettings(
     fun observeAppFont(): Flow<AppFont> = observe(SettingKeys.appFont).map(AppFont::fromRawValue)
 
     suspend fun setAppFont(font: AppFont) = set(SettingKeys.appFont, font.rawValue)
+
+    /** Unset reads as true, as every iOS `@AppStorage("incomeTracking")` declares (`SettingsView.swift:122-123`). */
+    fun observeIncomeTracking(): Flow<Boolean> = observe(SettingKeys.incomeTracking).map { it ?: true }
+
+    /** Unset reads as true (`CategoryView.swift:104`). */
+    fun observeCategorySuggestions(): Flow<Boolean> = observe(SettingKeys.categorySuggestions).map { it ?: true }
+
+    suspend fun setCategorySuggestions(shown: Boolean) = set(SettingKeys.categorySuggestions, shown)
 }
