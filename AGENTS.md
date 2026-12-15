@@ -15,7 +15,9 @@ new patterns.
 - **Source platforms:** iOS (Swift), in `app/`
 - **Targets:** Android, iOS
 - **iOS host:** `app/dime.xcodeproj` stays the iOS app permanently; it will embed the shared framework.
-- **Architecture:** TODO(owner): not decided yet; confirm before the first shared module lands.
+- **Architecture:** layered per feature (data, domain and model in `shared`; ViewModels and screens in
+  `androidApp` under `ui.<feature>`), ported one vertical feature slice at a time. See
+  `docs/migration/decisions/0014-feature-slices-and-presentation-architecture.md`.
 - **Ticket tracker:** TODO(owner): not decided yet.
 - **Design source:** none. The shipping iOS app is the spec for behavior and UI.
 
@@ -30,7 +32,7 @@ app/                       # native iOS app (Swift) and the permanent iOS host
   dimeTests/               # iOS unit tests
   BudgetIntent/, BudgetIntentUI/, ExpenditureWidget/   # app extensions
 shared/                    # shared Kotlin (commonMain, androidMain, iosMain); framework name Shared
-androidApp/                # planned, not created yet: native Android app (Jetpack Compose)
+androidApp/                # native Android app (Jetpack Compose)
 ```
 
 Module names come from owner decision 8 in `docs/migration/plan.md`; update this section and
