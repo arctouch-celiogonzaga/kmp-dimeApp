@@ -1,0 +1,53 @@
+{
+  "context" : {
+
+  },
+  "description" : "Moving to another category keeps the transactions and templates in that category",
+  "expected" : {
+    "categories" : [
+      "Keeper"
+    ],
+    "templates" : [
+      {
+        "category" : "Keeper",
+        "label" : "template"
+      }
+    ],
+    "transactions" : [
+      {
+        "category" : "Keeper",
+        "label" : "first"
+      },
+      {
+        "category" : "Keeper",
+        "label" : "second"
+      }
+    ]
+  },
+  "input" : {
+    "categories" : [
+      "Doomed",
+      "Keeper"
+    ],
+    "delete" : "Doomed",
+    "fate" : {
+      "move" : "Keeper"
+    },
+    "templates" : [
+      {
+        "category" : "Doomed",
+        "label" : "template"
+      }
+    ],
+    "transactions" : [
+      {
+        "category" : "Doomed",
+        "label" : "first"
+      },
+      {
+        "category" : "Doomed",
+        "label" : "second"
+      }
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "context" : {
+
+  },
+  "description" : "Repeats continue by the number of colours in use",
+  "expected" : {
+    "colour" : "#A6678A"
+  },
+  "input" : {
+    "palette" : [
+      "#279AF4",
+      "#EC7A58",
+      "#A6678A",
+      "#C56AF7",
+      "#6E7BF1",
+      "#F3BF56",
+      "#ED80A2",
+      "#F6D24A",
+      "#E34D63",
+      "#61C7FA",
+      "#7014F5",
+      "#EB7068",
+      "#84B4EB",
+      "#4088AD",
+      "#B8D6FA",
+      "#C38D5D",
+      "#A0ACF9",
+      "#7CB0AA",
+      "#F6D489",
+      "#88997A",
+      "#F1AF8A",
+      "#2D4B7B",
+      "#5FAF9F",
+      "#D46D7F"
+    ],
+    "used" : [
+      "#279AF4",
+      "#EC7A58",
+      "#A6678A",
+      "#C56AF7",
+      "#6E7BF1",
+      "#F3BF56",
+      "#ED80A2",
+      "#F6D24A",
+      "#E34D63",
+      "#61C7FA",
+      "#7014F5",
+      "#EB7068",
+      "#84B4EB",
+      "#4088AD",
+      "#B8D6FA",
+      "#C38D5D",
+      "#A0ACF9",
+      "#7CB0AA",
+      "#F6D489",
+      "#88997A",
+      "#F1AF8A",
+      "#2D4B7B",
+      "#5FAF9F",
+      "#D46D7F",
+      "#123456",
+      "#654321"
+    ]
+  }
+}

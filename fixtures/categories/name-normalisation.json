@@ -1,0 +1,58 @@
+{
+  "context" : {
+
+  },
+  "description" : "Saved names are trimmed of spaces (not newlines) and capitalised word by word",
+  "expected" : {
+    "names" : [
+      "Coffee",
+      "Iced Coffee",
+      "Part-Time Job",
+      "O'neil's",
+      "Élan Vital",
+      "X2 Pass",
+      "Tab\tHere",
+      "\nNew Line\n",
+      "A/B",
+      "Dr.Who",
+      "(Food)",
+      "2Nd Hand",
+      "Rock&Roll",
+      "X_Y",
+      "Gym+Spa",
+      "Pay—Day",
+      "Çé Ÿö",
+      "Sstraße",
+      "It’s Mine",
+      "L’été",
+      "'Tis",
+      "3D"
+    ]
+  },
+  "input" : {
+    "names" : [
+      "coffee",
+      "  iced coffee  ",
+      "PART-TIME job",
+      "o'neil's",
+      "élan vital",
+      "x2 pass",
+      "tab\there",
+      "\nnew line\n",
+      "a/b",
+      "dr.who",
+      "(food)",
+      "2nd hand",
+      "rock&roll",
+      "x_y",
+      "gym+spa",
+      "pay—day",
+      "çé ÿö",
+      "ßtraße",
+      "it’s mine",
+      "l’été",
+      "'tis",
+      "3d"
+    ]
+  }
+}
