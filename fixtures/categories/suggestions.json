@@ -1,0 +1,87 @@
+{
+  "context" : {
+
+  },
+  "description" : "Suggested expense and income categories, in the order they are offered",
+  "expected" : {
+    "expenses" : [
+      {
+        "emoji" : "🍔",
+        "name" : "Food"
+      },
+      {
+        "emoji" : "🚆",
+        "name" : "Transport"
+      },
+      {
+        "emoji" : "🏠",
+        "name" : "Rent"
+      },
+      {
+        "emoji" : "🔄",
+        "name" : "Subscriptions"
+      },
+      {
+        "emoji" : "🛒",
+        "name" : "Groceries"
+      },
+      {
+        "emoji" : "👨‍👩‍👦",
+        "name" : "Family"
+      },
+      {
+        "emoji" : "💡",
+        "name" : "Utilities"
+      },
+      {
+        "emoji" : "👔",
+        "name" : "Fashion"
+      },
+      {
+        "emoji" : "🚑",
+        "name" : "Healthcare"
+      },
+      {
+        "emoji" : "🐕",
+        "name" : "Pets"
+      },
+      {
+        "emoji" : "👟",
+        "name" : "Sneakers"
+      },
+      {
+        "emoji" : "🎁",
+        "name" : "Gifts"
+      }
+    ],
+    "incomes" : [
+      {
+        "emoji" : "💰",
+        "name" : "Paycheck"
+      },
+      {
+        "emoji" : "🤑",
+        "name" : "Allowance"
+      },
+      {
+        "emoji" : "💼",
+        "name" : "Part-Time"
+      },
+      {
+        "emoji" : "💹",
+        "name" : "Investments"
+      },
+      {
+        "emoji" : "🧧",
+        "name" : "Gifts"
+      },
+      {
+        "emoji" : "🪙",
+        "name" : "Tips"
+      }
+    ]
+  },
+  "input" : {
+
+  }
+}

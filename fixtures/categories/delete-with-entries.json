@@ -1,0 +1,46 @@
+{
+  "context" : {
+
+  },
+  "description" : "Deleting removes the category's transactions and templates and keeps other categories' entries",
+  "expected" : {
+    "categories" : [
+      "Keeper"
+    ],
+    "templates" : [
+
+    ],
+    "transactions" : [
+      {
+        "category" : "Keeper",
+        "label" : "elsewhere"
+      }
+    ]
+  },
+  "input" : {
+    "categories" : [
+      "Doomed",
+      "Keeper"
+    ],
+    "delete" : "Doomed",
+    "fate" : {
+      "delete" : true
+    },
+    "templates" : [
+      {
+        "category" : "Doomed",
+        "label" : "template"
+      }
+    ],
+    "transactions" : [
+      {
+        "category" : "Doomed",
+        "label" : "transaction"
+      },
+      {
+        "category" : "Keeper",
+        "label" : "elsewhere"
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "context" : {
+
+  },
+  "description" : "Moving to no category leaves the transactions and templates uncategorised",
+  "expected" : {
+    "categories" : [
+      "Keeper"
+    ],
+    "templates" : [
+      {
+        "category" : null,
+        "label" : "template"
+      }
+    ],
+    "transactions" : [
+      {
+        "category" : null,
+        "label" : "transaction"
+      }
+    ]
+  },
+  "input" : {
+    "categories" : [
+      "Doomed",
+      "Keeper"
+    ],
+    "delete" : "Doomed",
+    "fate" : {
+      "move" : null
+    },
+    "templates" : [
+      {
+        "category" : "Doomed",
+        "label" : "template"
+      }
+    ],
+    "transactions" : [
+      {
+        "category" : "Doomed",
+        "label" : "transaction"
+      }
+    ]
+  }
+}
