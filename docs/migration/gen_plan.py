@@ -592,48 +592,40 @@ def tier(t):
                             ("verification is manual-only", t["verifiability"] == "manual-only")) if hit]
     return "T3", "T3 rather than T2: " + " and ".join(why)
 
+# Vertical feature slices (ADR 0014). Task IDs stay stable; only the slice they ship in changes.
+# S1 to S4 dissolve into F1 to F5; S0 and S5 to S12 keep their slice.
+FEATURE_SLICES = [
+    ("F1", "Categories (pilot)", ["S1-T02", "S1-T16", "S1-T17", "S1-T18", "S1-T21", "S3-T01", "S3-T02"]),
+    ("F2", "Accounts", ["S1-T14", "S1-T15", "S1-T22", "S1-T23", "S3-T03"]),
+    ("F3", "Transactions and Log", ["S1-T01", "S1-T03", "S1-T04", "S1-T05", "S1-T06", "S1-T07", "S1-T08", "S1-T09",
+                                    "S1-T10", "S1-T19", "S2-T01", "S2-T02", "S2-T03", "S2-T04", "S2-T05", "S2-T06",
+                                    "S2-T07", "S2-T08", "S3-T04"]),
+    ("F4", "Quick Add", ["S1-T20", "S7-T03"]),
+    ("F5", "Budgets", ["S1-T11", "S1-T12", "S1-T13", "S4-T01", "S4-T02", "S4-T03"]),
+]
+SLICE_OF = {tid: sid for sid, _, ids in FEATURE_SLICES for tid in ids}
+assert len(SLICE_OF) == sum(len(ids) for _, _, ids in FEATURE_SLICES), "a task is in two feature slices"
+
 for t in TASKS:
     t["tier"], t["tier_reason"] = tier(t)
-    t["slice"] = t["id"].split("-")[0]
+    t["slice"] = SLICE_OF.get(t["id"], t["id"].split("-")[0])
+    assert t["slice"] not in ("S1", "S2", "S3", "S4"), f"{t['id']} is not assigned to a feature slice"
 
 def deps_str(t):
     kind = deps_kind(t["dependencies"])
     return f"{kind}: " + ", ".join(t["dependency_ids"]) if t["dependency_ids"] else kind
 
 # ---------------- output ----------------
-GOOD_FIRST = [
-    ("S1-T01", "Three enums with fixed raw values; nothing else to learn."),
-    ("S1-T02", "Two small enums; icon names stay strings."),
-    ("S1-T18", "Static lists copied from one Swift file."),
-    ("S1-T08", "One fallback rule with a native test."),
-    ("S1-T03", "Static catalogue plus digits, with two native tests."),
-    ("S1-T14", "Icon list and name matching, three native tests."),
-    ("S1-T15", "Pure list rules, three native tests."),
-    ("S1-T13", "Threshold logic with fixed constants."),
-    ("S1-T07", "One recents-first rule with a native test."),
-    ("S10-T05", "Text joining with four native tests; OCR stays out of scope. Ships only after S10-T00 picks a model."),
-    ("S10-T01", "Prompt building with five native tests; no model needed. Ships only after S10-T00 picks a model."),
-    ("S1-T20", "In-memory list rules, six native tests."),
-    ("S6-T02", "Date-fallback lookup with one thorough native test (T2: medium impact)."),
-    ("S1-T11", "Period counting with two native tests (T2: medium impact)."),
-    ("S9-T01", "State machine on an injected clock, five native tests (T2: medium impact)."),
-    ("S1-T09", "Date math; needs a short spec first (T2: minor gaps)."),
-    ("S8-T01", "Self-contained parser with four native tests (T2: size M)."),
-]
-
 import io
 f = io.StringIO()
 if True:
-    f.write("| ID | Title | Tier | Size | Isolation | Spec | Verify | Platform | Deps | Impact | Tier reason |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
+    f.write("| ID | Slice | Title | Tier | Size | Isolation | Spec | Verify | Platform | Deps | Impact | Tier reason |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n")
     for t in TASKS:
-        f.write(f"| {t['id']} | {t['title']} | **{t['tier']}** | {t['size']} | {t['isolation']} | {t['spec_clarity']} | {t['verifiability']} | {t['platform_surface']} | {deps_str(t)} | {t['impact_if_wrong']} | {t['tier_reason']} |\n")
-    f.write("\n### Good first tasks (easiest first; all depend only on Slice 0 and not on each other)\n\nEvery pick needs S0-T03 (shared module) and S0-T07 (fixture harness) merged first.\n\n| # | Task | Tier | Why it is a good first task |\n|---|---|---|---|\n")
-    byid = {t["id"]: t for t in TASKS}
-    for i, (tid, why) in enumerate(GOOD_FIRST, 1):
-        t = byid[tid]
-        assert deps_kind(t["dependencies"]) in ("none", "foundation-only"), tid
-        assert t["tier"] in ("T1", "T2"), tid
-        f.write(f"| {i} | {tid} {t['title']} | {t['tier']} | {why} |\n")
+        f.write(f"| {t['id']} | {t['slice']} | {t['title']} | **{t['tier']}** | {t['size']} | {t['isolation']} | {t['spec_clarity']} | {t['verifiability']} | {t['platform_surface']} | {deps_str(t)} | {t['impact_if_wrong']} | {t['tier_reason']} |\n")
+    f.write("\n### Feature slices (ADR 0014)\n\nEach slice ports one feature through every layer and meets the slice definition of done before the next "
+            "starts. F1 is the pilot; its retrospective can change the order below.\n\n| Slice | Feature | Tasks, in order |\n|---|---|---|\n")
+    for sid, name, ids in FEATURE_SLICES:
+        f.write(f"| {sid} | {name} | {', '.join(ids)} |\n")
 
 def y(v, ind=0):
     p = "  " * ind
