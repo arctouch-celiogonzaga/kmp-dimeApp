@@ -82,6 +82,19 @@ class DimeSettingsTest {
     }
 
     @Test
+    fun incomeTrackingAndCategorySuggestionsReadTrueUntilTurnedOff() = runTest {
+        val settings = newSettings()
+        assertTrue(settings.observeIncomeTracking().first())
+        assertTrue(settings.observeCategorySuggestions().first())
+
+        settings.set(SettingKeys.incomeTracking, false)
+        settings.setCategorySuggestions(false)
+
+        assertFalse(settings.observeIncomeTracking().first())
+        assertFalse(settings.observeCategorySuggestions().first())
+    }
+
+    @Test
     fun appFontIsStoredByRawValue() = runTest {
         val settings = newSettings()
 

@@ -29,14 +29,38 @@ class ArchitectureTest {
         project.assertArchitecture {
             val model = Layer("Model", "com.rafaelsoh.dime.model..")
             val data = Layer("Data", "com.rafaelsoh.dime.data..")
+            val domain = Layer("Domain", "com.rafaelsoh.dime.domain..")
+            val ui = Layer("UI", "com.rafaelsoh.dime.ui..")
             val designSystem = Layer("DesignSystem", "com.rafaelsoh.dime.designsystem..")
             val navigation = Layer("Navigation", "com.rafaelsoh.dime.navigation..")
 
             model.dependsOnNothing()
             data.dependsOn(model)
+            domain.dependsOn(data, model)
+            ui.dependsOn(domain, data, model, designSystem)
             designSystem.dependsOnNothing()
-            navigation.dependsOn(data, model, designSystem)
+            navigation.dependsOn(ui, data, model, designSystem)
         }
+    }
+
+    @Test
+    fun `use cases live in a domain usecase package and expose a single invoke`() {
+        project
+            .classes()
+            .filter { it.name.endsWith("UseCase") }
+            .assertTrue { useCase ->
+                useCase.resideInPackage("com.rafaelsoh.dime.domain..usecase..") &&
+                    useCase.functions().count { it.hasPublicOrDefaultModifier } == 1 &&
+                    useCase.functions().any { it.name == "invoke" && it.hasOperatorModifier }
+            }
+    }
+
+    @Test
+    fun `feature ViewModels live in the ui package`() {
+        project
+            .classes()
+            .filter { it.name.endsWith("ViewModel") }
+            .assertTrue { it.resideInPackage("com.rafaelsoh.dime.ui..") }
     }
 
     @Test
