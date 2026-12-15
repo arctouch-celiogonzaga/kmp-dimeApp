@@ -167,12 +167,12 @@ Totals: 230 files. By target: `androidMain` 8, `commonMain` 33, `compose` 125, `
 | app/dime/Fonts/GeistPixel-Square.ttf | - | typography | compose | - | - | - | todo | - | Bundled font (OFL). |
 | app/dime/Info.plist | 65 | config | stays-native | - | - | - | todo | - | URL scheme, quick actions, fonts, background modes. `NSUserActivityTypes` entry `RecentTransactionConfigurationIntent` (line 22) is stale, not in the intent definition (CFG-08). `PhotosPicker` is used with no photo-library usage string; camera string mentions Apple Intelligence (CFG-09). |
 | app/dime/Models/BudgetTimeFrame.swift | 15 | time-frames | commonMain | - | - | - | todo | - |  |
-| app/dime/Models/CategoryCreationErrors.swift | 12 | categories | commonMain | - | - | - | todo | - |  |
+| app/dime/Models/CategoryCreationErrors.swift | 12 | categories | commonMain | docs/specs/categories.md | fixtures/categories/add-*.json | domain/category/CategoryError.kt | spec | - | Spec awaits owner approval. Fixtures pass on iOS and the Kotlin port passes them in commonTest (F1 pilot, branch cg/F1-categories-pilot); the statuses move one gate at a time after approval. |
 | app/dime/Models/ChartTimeFrame.swift | 12 | time-frames | commonMain | - | - | - | todo | - |  |
 | app/dime/Models/Currency.swift | 52 | currency | commonMain | - | - | - | todo | - | 180 codes and knownCode. Names and symbols come from the platform locale (expect/actual). |
 | app/dime/Models/FilterType.swift | 32 | log | commonMain | - | - | - | todo | - | SF Symbol names need an Android icon mapping. |
 | app/dime/Models/Line.swift | 18 | dead-code | delete | - | - | - | todo | - | No references outside its own file (grep, 2026-12-10). Confirm before removal. |
-| app/dime/Models/PowerCategory.swift | 85 | categories | commonMain | - | - | - | todo | - | SuggestedCategory lists (12 expense, 6 income). |
+| app/dime/Models/PowerCategory.swift | 85 | categories | commonMain | docs/specs/categories.md | fixtures/categories/suggestions.json | domain/category/SuggestedCategory.kt | spec | - | SuggestedCategory lists (12 expense, 6 income). Spec awaits owner approval; fixtures and port done in the F1 pilot. |
 | app/dime/Models/SupportEmail.swift | 30 | support | androidMain | - | - | - | todo | - | mailto builder; body fields are platform-specific. |
 | app/dime/Models/TimeFrame.swift | 16 | time-frames | commonMain | - | - | - | todo | - |  |
 | app/dime/PrivacyInfo.xcprivacy | 51 | config | stays-native | - | - | - | todo | - | Android counterpart is the Play Data safety form. |
@@ -190,7 +190,7 @@ Totals: 230 files. By target: `androidMain` 8, `commonMain` 33, `compose` 125, `
 | app/dime/Utilities/Authentication.swift | 171 | app-lock | commonMain | - | - | - | todo | - | The grace-period state machine is pure (clock injected). The biometric prompt is androidMain. Settings live in the standard store, not the app group. |
 | app/dime/Utilities/BottomSheet.swift | 141 | dead-code | delete | - | - | - | todo | - | No references outside its own file (grep, 2026-12-10). Confirm before removal. |
 | app/dime/Utilities/CSVImport.swift | 672 | csv-import-export | commonMain | - | - | - | todo | - | CSVTable, ColumnMapping, ImportParsing, ImportParseResult, CSVExport. |
-| app/dime/Utilities/Color.swift | 294 | design-system | compose | - | - | - | todo | - | The palette, colour migration map and nextExpenseColour go to commonMain. Colour tokens go to the Compose theme. One income colour (plan decision 5, ISSUE-06). |
+| app/dime/Utilities/Color.swift | 294 | design-system | compose | - | - | - | todo | - | The palette, colour migration map and nextExpenseColour go to commonMain. Colour tokens go to the Compose theme. One income colour (plan decision 5, ISSUE-06). The palette and nextExpenseColour are in `domain/category/CategoryColours.kt` (F1 pilot, `fixtures/categories/colour-*.json`); the legacy colour map stays with data migration. |
 | app/dime/Utilities/DynamicType.swift | 31 | dead-code | delete | - | - | - | todo | - | No references outside its own file (grep, 2026-12-10). Confirm before removal. |
 | app/dime/Utilities/EmailExtensions.swift | 67 | support | androidMain | - | - | - | todo | - | Device model lookup and bundle info. |
 | app/dime/Utilities/FontExtension.swift | 167 | typography | compose | - | - | - | todo | - | AppFont raw values 0-5 must not change (commonMain enum). |
@@ -208,7 +208,7 @@ Totals: 230 files. By target: `androidMain` 8, `commonMain` 33, `compose` 125, `
 | app/dime/Views/AccountsView.swift | 1221 | accounts | compose | - | - | - | todo | - |  |
 | app/dime/Views/BudgetModel.swift | 545 | budgets | commonMain | - | - | - | todo | - | BudgetPeriod, Snapshot, Status, Formatter and the spending predicate are pure. Meter and tile views go to compose. |
 | app/dime/Views/BudgetView.swift | 828 | budgets | compose | - | - | - | todo | - | Extract view logic: canReach, averages, forecast. |
-| app/dime/Views/CategoryView.swift | 1788 | categories | compose | - | - | - | todo | - | Extract validation/save, reorder, colour allocation and suggestions. Commented-out OpenAI code is dead. Port fixes case-insensitive duplicates, index-0 removal and default activeIcon (plan decisions 3 and 5; ISSUE-04, ISSUE-05, ISSUE-07). |
+| app/dime/Views/CategoryView.swift | 1788 | categories | compose | docs/specs/categories.md | fixtures/categories/*.json | domain/category/**; androidApp ui/category/** | spec | - | Extract validation/save, reorder, colour allocation and suggestions. Commented-out OpenAI code is dead. Port fixes case-insensitive duplicates and index-0 removal (plan decisions 3 and 5; ISSUE-04, ISSUE-05). ISSUE-07 is the app icon, not this file (see the spec). F1 pilot: spec awaits owner approval; fixtures pass on iOS; domain passes them on both KMP targets; Android screen tested on Robolectric. Visual parity with iOS screenshots not done. |
 | app/dime/Views/CustomTabBar.swift | 264 | app-shell | compose | - | - | - | todo | - |  |
 | app/dime/Views/HomeView.swift | 492 | app-shell | compose | - | - | - | todo | - | Deep-link router (ignores query parameters), AppLockView, receipt island. Android honours query parameters (plan decision 6; ISSUE-08, ISSUE-09). |
 | app/dime/Views/ImportDataView.swift | 1497 | csv-import-export | compose | - | - | - | todo | - | Extract duplicate detection, category/account linking and runImport to commonMain. |
