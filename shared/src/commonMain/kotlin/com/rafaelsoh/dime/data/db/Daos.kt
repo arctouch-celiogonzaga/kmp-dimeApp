@@ -2,6 +2,7 @@ package com.rafaelsoh.dime.data.db
 
 import androidx.room3.Dao
 import androidx.room3.Query
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -31,8 +32,32 @@ interface CategoryDao {
     @Upsert
     suspend fun upsert(entity: CategoryEntity)
 
+    @Upsert
+    suspend fun upsertAll(entities: List<CategoryEntity>)
+
     @Query("DELETE FROM category WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("SELECT COUNT(*) FROM transaction_entry WHERE categoryId = :id")
+    suspend fun transactionCount(id: String): Int
+
+    // The subquery yields null when the target no longer exists, so entries end up without a category.
+    @Query(
+        "UPDATE transaction_entry SET categoryId = (SELECT id FROM category WHERE id = :targetId) WHERE categoryId = :id",
+    )
+    suspend fun moveTransactions(id: String, targetId: String?)
+
+    @Query(
+        "UPDATE template_transaction SET categoryId = (SELECT id FROM category WHERE id = :targetId) WHERE categoryId = :id",
+    )
+    suspend fun moveTemplates(id: String, targetId: String?)
+
+    @Transaction
+    suspend fun moveEntriesAndDelete(id: String, targetId: String?) {
+        moveTransactions(id, targetId)
+        moveTemplates(id, targetId)
+        delete(id)
+    }
 }
 
 @Dao

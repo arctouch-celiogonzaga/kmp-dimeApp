@@ -23,7 +23,19 @@ interface EntityRepository<T> {
 // EntityRepository<T> would all resolve to the same binding.
 interface AccountRepository : EntityRepository<Account>
 
-interface CategoryRepository : EntityRepository<Category>
+/** [delete] also deletes the category's budget, transactions and templates. */
+interface CategoryRepository : EntityRepository<Category> {
+    /** Saves every item in one database transaction, as a reorder needs. */
+    suspend fun saveAll(items: List<Category>)
+
+    suspend fun transactionCount(id: String): Int
+
+    /**
+     * Moves the category's transactions and templates to [targetId], or to no category when it is null or no
+     * longer exists, then deletes the category and its budget. All or nothing.
+     */
+    suspend fun moveEntriesAndDelete(id: String, targetId: String?)
+}
 
 interface BudgetRepository : EntityRepository<Budget>
 
