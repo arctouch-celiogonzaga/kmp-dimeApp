@@ -64,8 +64,20 @@ class DimeNavigator(
         showsNewTransaction = false
     }
 
+    /** Settings' Categories screen (`SettingsView.swift:358`), shown over the tabs. */
+    var showsCategories by mutableStateOf(false)
+        private set
+
     fun closeBudget() {
         openBudget = null
+    }
+
+    fun openCategories() {
+        showsCategories = true
+    }
+
+    fun closeCategories() {
+        showsCategories = false
     }
 
     /** Opens a `dimeapp://` URL; anything else is ignored, as on iOS. */

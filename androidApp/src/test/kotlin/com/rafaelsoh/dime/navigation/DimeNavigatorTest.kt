@@ -70,6 +70,18 @@ class DimeNavigatorTest {
     }
 
     @Test
+    fun categoriesOpenOverSettingsAndCloseBackToIt() {
+        navigator.selectTab(DimeTab.Settings)
+
+        navigator.openCategories()
+        assertTrue(navigator.showsCategories)
+
+        navigator.closeCategories()
+        assertFalse(navigator.showsCategories)
+        assertEquals(DimeTab.Settings, navigator.currentTab)
+    }
+
+    @Test
     fun budgetLinkWithAKnownNameOpensThatBudgetsDetail() = runTest {
         navigator.open(DeepLink.Budget("Food"))
 
