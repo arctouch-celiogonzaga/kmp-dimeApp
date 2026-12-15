@@ -171,6 +171,80 @@ class RoomRepositoriesTest : PlatformRunnerTest() {
     }
 
     @Test
+    fun categoriesSavedTogetherAreListedInTheirNewOrder() = runTest {
+        val repository = RoomCategoryRepository(newDatabase().categoryDao())
+        val rent = Category(id = "c-rent", name = "Rent", emoji = "🏠", order = 1)
+        repository.save(food)
+        repository.save(rent)
+
+        repository.saveAll(listOf(food.copy(order = 1), rent.copy(order = 2)))
+
+        assertEquals(listOf("c-food", "c-rent"), repository.observeAll().first().map { it.id })
+    }
+
+    @Test
+    fun transactionCountCountsOnlyTheCategorysTransactions() = runTest {
+        val database = newDatabase()
+        val categories = RoomCategoryRepository(database.categoryDao())
+        val rent = Category(id = "c-rent", name = "Rent", emoji = "🏠")
+        categories.save(food)
+        categories.save(rent)
+        RoomAccountRepository(database.accountDao()).save(wallet)
+        val transactions = RoomTransactionRepository(database.transactionDao())
+        transactions.save(lunch("t-1"))
+        transactions.save(lunch("t-2"))
+        transactions.save(lunch("t-3").copy(categoryId = rent.id))
+
+        assertEquals(2, categories.transactionCount(food.id))
+        assertEquals(0, categories.transactionCount("c-missing"))
+    }
+
+    @Test
+    fun movingEntriesBeforeDeletingKeepsThemInTheTarget() = runTest {
+        val database = newDatabase()
+        val categories = RoomCategoryRepository(database.categoryDao())
+        val rent = Category(id = "c-rent", name = "Rent", emoji = "🏠")
+        categories.save(food)
+        categories.save(rent)
+        RoomAccountRepository(database.accountDao()).save(wallet)
+        val budgets = RoomBudgetRepository(database.budgetDao())
+        val templates = RoomTemplateTransactionRepository(database.templateTransactionDao())
+        val transactions = RoomTransactionRepository(database.transactionDao())
+        budgets.save(Budget(id = "b-food", categoryId = food.id))
+        templates.save(TemplateTransaction(id = "q-food", categoryId = food.id))
+        transactions.save(lunch())
+
+        categories.moveEntriesAndDelete(food.id, rent.id)
+
+        assertNull(categories.get(food.id))
+        assertNull(budgets.get("b-food"))
+        assertEquals(rent.id, transactions.get("t-lunch")?.categoryId)
+        assertEquals(rent.id, templates.get("q-food")?.categoryId)
+    }
+
+    @Test
+    fun movingEntriesToNoneOrToAMissingCategoryLeavesThemUncategorised() = runTest {
+        val database = newDatabase()
+        val categories = RoomCategoryRepository(database.categoryDao())
+        val rent = Category(id = "c-rent", name = "Rent", emoji = "🏠")
+        categories.save(food)
+        categories.save(rent)
+        RoomAccountRepository(database.accountDao()).save(wallet)
+        val templates = RoomTemplateTransactionRepository(database.templateTransactionDao())
+        val transactions = RoomTransactionRepository(database.transactionDao())
+        transactions.save(lunch())
+        templates.save(TemplateTransaction(id = "q-rent", categoryId = rent.id))
+
+        categories.moveEntriesAndDelete(food.id, targetId = null)
+        categories.moveEntriesAndDelete(rent.id, targetId = "c-deleted-elsewhere")
+
+        assertEquals(12.5, transactions.get("t-lunch")?.amount)
+        assertNull(transactions.get("t-lunch")?.categoryId)
+        assertNull(templates.get("q-rent")?.categoryId)
+        assertEquals(emptyList(), categories.observeAll().first())
+    }
+
+    @Test
     fun recordsSurviveClosingAndReopeningTheDatabase() = runTest {
         val fileName = "dime-test-${Random.nextLong()}.db"
         val first = fileDimeDatabaseBuilder(fileName).buildDimeDatabase(StandardTestDispatcher(testScheduler), testSqliteDriver())

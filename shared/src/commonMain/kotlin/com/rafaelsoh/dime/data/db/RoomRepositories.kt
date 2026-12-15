@@ -37,6 +37,12 @@ class RoomCategoryRepository(
     override suspend fun save(item: Category) = dao.upsert(item.toEntity())
 
     override suspend fun delete(id: String) = dao.delete(id)
+
+    override suspend fun saveAll(items: List<Category>) = dao.upsertAll(items.map { it.toEntity() })
+
+    override suspend fun transactionCount(id: String): Int = dao.transactionCount(id)
+
+    override suspend fun moveEntriesAndDelete(id: String, targetId: String?) = dao.moveEntriesAndDelete(id, targetId)
 }
 
 class RoomBudgetRepository(
