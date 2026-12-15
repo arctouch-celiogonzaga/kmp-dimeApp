@@ -65,17 +65,18 @@ Keyed by ledger Area. The Area column in `ledger.md` lists the files behind each
 | Slice | Goal | Items (ledger areas) | Depends on | Definition of done | iOS parity check |
 |---|---|---|---|---|---|
 | S0 Foundations | Build, CI, shared and Android modules, persistence, settings, DI, design system, navigation, strings, fixtures | config, data-model, data-store (schema), settings, design-system, typography, localization, app-shell | none | Both Gradle and `dime` builds green in CI; empty app navigates every tab | `dime` scheme builds and its 208 tests pass unchanged |
-| S1 Domain core | Pure rules in commonMain with ported native tests | time-frames, currency, accounts, categories, budgets (math), quick-add, search, recurring | S0 | Every listed native test has a commonTest twin passing on Android and iOS | Fixture values exported from iOS tests match |
-| S2 Transactions and Log | Enter, list, search and total transactions | transaction-entry, log, search | S1 | Parity checklist signed off for Log and entry | Side-by-side screenshots, same fixture data |
-| S3 Categories and Accounts | Manage categories, accounts and transfers | categories, accounts | S2 | Same | Same |
-| S4 Budgets | Create and track budgets with rollover | budgets | S2 | Same | Same, plus rollover fixtures |
-| S5 Insights | Insights screen and calculations | insights | S2 | Same; average-formula decision recorded | Same totals as `MoneySummingEquivalenceTests` fixtures |
-| S6 Multi-currency | Exchange rates, conversion, main-currency change | currency, exchange-rates, main-currency-change | S1 (domain), S2 (screens) | Rates refresh on device; converted totals match | Same rates file gives same totals |
-| S7 Settings | All settings screens and notifications | settings, appearance, notifications, quick-add, upcoming, erase-data, feature-lab | S2 | Each preference changes behaviour like iOS | Settings-by-settings checklist |
-| S8 Data portability | CSV import/export and backups | csv-import-export, backups | S1, S0 persistence | iOS backups and CSVs restore on Android | Round-trip iOS backup to Android and back |
+| F1 Categories (pilot) | List, create, edit, reorder and delete categories through every layer | categories | S0 | Slice definition of done (ADR 0014) | `docs/specs/categories.md` checklist, side-by-side screenshots |
+| F2 Accounts | Accounts and transfer rules through every layer | accounts | F1 retrospective | Same | Same |
+| F3 Transactions and Log | Enter, list, search and total transactions; transfers in entry and log | time-frames, currency (entry), transaction-entry, log, search, recurring | F1 retrospective | Same | Same, plus `MoneySummingEquivalenceTests` fixtures |
+| F4 Quick Add | Templates rules and settings screen | quick-add | F3 | Same | Same |
+| F5 Budgets | Create and track budgets with rollover | budgets | F3 | Same | Same, plus rollover fixtures |
+| S5 Insights | Insights screen and calculations | insights | F3 | Same; average-formula decision recorded | Same totals as `MoneySummingEquivalenceTests` fixtures |
+| S6 Multi-currency | Exchange rates, conversion, main-currency change | currency, exchange-rates, main-currency-change | F3 | Rates refresh on device; converted totals match | Same rates file gives same totals |
+| S7 Settings | All settings screens and notifications | settings, appearance, notifications, upcoming, erase-data, feature-lab | F3 | Each preference changes behaviour like iOS | Settings-by-settings checklist |
+| S8 Data portability | CSV import/export and backups | csv-import-export, backups | F1, F2, F3 | iOS backups and CSVs restore on Android | Round-trip iOS backup to Android and back |
 | S9 App lock | Biometric lock with grace period | app-lock | S0, S7 (settings screen) | Lock behaves per grace-period tests on device | Same grace timings |
-| S10 On-device AI | Auto-categorise and receipt scan | auto-categorise, receipt-scan | S2, model decision | Works on supported devices, hidden elsewhere | Same native test cases pass in commonTest |
-| S11 Platform extras | Onboarding, tips, support, all widgets, Quick Settings tile, shortcuts, deep-link contract, alternate icons | onboarding, feature-tips, support, widgets, siri-shortcuts, appearance | S2-S7 | Every listed feature works on a device | Per feature checklist |
+| S10 On-device AI | Auto-categorise and receipt scan | auto-categorise, receipt-scan | F3, model decision | Works on supported devices, hidden elsewhere | Same native test cases pass in commonTest |
+| S11 Platform extras | Onboarding, tips, support, all widgets, Quick Settings tile, shortcuts, deep-link contract, alternate icons | onboarding, feature-tips, support, widgets, siri-shortcuts, appearance | F3-F5, S5-S7 | Every listed feature works on a device | Per feature checklist |
 | S12 Sync backend | Firebase sync and sign-in on the local emulators, CloudKit migration | sync | Design starts after S0-T01; build after S8 | Two emulated devices stay in sync through the Firestore emulator; migration rehearsed without loss | Migration rehearsal on production-shaped data |
 
 **Networking and auth are not in Slice 0.** The app has no backend, no user auth and no token refresh (inventory NET-04). Its only network calls are the public exchange-rate providers (NET-01, NET-02) and Sentry (NET-03). So Slice 0 sets up no HTTP client and no auth:
@@ -86,11 +87,16 @@ Keyed by ledger Area. The Area column in `ledger.md` lists the files behind each
 
 **Order and parallelism**
 
-1. **S0 first.** Within S0, these start immediately and can run side by side: S0-T01 (ADRs) and S12-T01 (sync design). S0-T02 then gates S0-T03.
-2. **After S0-T03 and S0-T07**, all of S1 can run in parallel. The good-first-task list below is drawn from it.
-3. **After S1**, two tracks run side by side: S2, and the S6 domain tasks (S6-T01 to S6-T05).
-4. **After S2:**
-   - S3, S4, S5, S7, S8 and S9 can run in parallel; they touch different areas.
+Changed on 2026-12-15 (owner decision 11, ADR 0014): S1 to S4 are no longer layers built one after the
+other. Their tasks ship inside vertical feature slices F1 to F5, each going through data, domain, ViewModel,
+screen and navigation with integration tests before the next slice starts.
+
+1. **S0 first** (done except S0-T16, which is deferred: linking the framework makes every iOS build need
+   Gradle and a JDK, so `ios.yml` must change first).
+2. **F1 Categories is the pilot.** Its retrospective fixes the slice template and may reorder what follows.
+3. **After F1**, F2 and F3 can run side by side; the S6 domain tasks (S6-T01 to S6-T05) can join them.
+4. **After F3:**
+   - F4, F5, S5, S7, S8 and S9 can run in parallel; they touch different areas.
    - S10 can start once S10-T00 is decided.
 5. **S11 last**, except S11-T08, which is a pure task and can go early, with a T4 review because it guards privacy.
 6. **S12** runs as a separate track. Design starts now. Implementation waits until the local data model is stable (after S8), because sync replaces CloudKit underneath every feature.
@@ -109,147 +115,137 @@ spec from the Swift code before porting.
   and a Quick Settings tile for `NewExpenseControl` (S11-T18).
 - Added S11-T10 (deep-link contract spec) and S12-T00 (Firebase Local Emulator Suite).
 - When every dependency is a Slice 0 task, `dependencies` is `foundation-only` and the IDs stay in `dependency_ids`.
+- 2026-12-15: tasks keep their IDs, but `slice` now names the feature slice they ship in (F1 to F5); the
+  good-first-task list was replaced by the feature slice order.
 - Tier changes: S1-T07 T2 to T1 (foundation-only dependencies), S5-T01 T4 to T2 (average formula decided),
   S11-T05 T4 to T3 (now the Glance foundation only), S11-T07 T4 to T3 (icons in scope), S11-T08 T1 to T4
   (redaction protects privacy, so impact is high).
 
 <!-- BEGIN:TASKS -->
-| ID | Title | Tier | Size | Isolation | Spec | Verify | Platform | Deps | Impact | Tier reason |
-|---|---|---|---|---|---|---|---|---|---|---|
-| S0-T01 | Record the three owner decisions as ADRs and update AGENTS.md | **T4** | S | cross-cutting | fully-specified | manual-only | pure-kotlin | none | medium | T4: the change cuts across modules and platforms |
-| S0-T02 | Approve the shared and Android dependency set | **T4** | M | cross-cutting | needs-decision | manual-only | third-party-sdk | foundation-only: S0-T01 | high | T4: the change cuts across modules and platforms |
-| S0-T03 | Create the Gradle build and the shared KMP module | **T4** | M | multi-module | minor-gaps | unit-testable | expect-actual | foundation-only: S0-T02 | high | T4: impact if wrong is high |
-| S0-T04 | Create the Android app module | **T4** | M | single-module | minor-gaps | manual-only | android-sdk | foundation-only: S0-T03 | high | T4: impact if wrong is high |
-| S0-T05 | Add a Gradle CI workflow | **T4** | S | cross-cutting | minor-gaps | manual-only | pure-kotlin | foundation-only: S0-T04 | medium | T4: the change cuts across modules and platforms |
-| S0-T06 | Install quality tooling | **T3** | M | multi-module | minor-gaps | unit-testable | third-party-sdk | foundation-only: S0-T05 | medium | T3 rather than T2: isolation is multi-module |
-| S0-T07 | Fixture harness for characterization data | **T3** | M | multi-module | minor-gaps | unit-testable | expect-actual | foundation-only: S0-T03 | medium | T3 rather than T2: isolation is multi-module |
-| S0-T08 | Shared domain entities matching Core Data model v7 | **T4** | M | single-module | fully-specified | unit-testable | pure-kotlin | foundation-only | high | T4: impact if wrong is high |
-| S0-T09 | Android persistence: schema and repositories | **T4** | L | multi-module | minor-gaps | unit-testable | third-party-sdk | foundation-only: S0-T02, S0-T08 | high | T4: impact if wrong is high |
-| S0-T10 | Settings store with first-launch defaults | **T2** | M | single-module | fully-specified | unit-testable | expect-actual | foundation-only: S0-T02, S0-T03 | medium | T2 rather than T1: size is M and isolation is single-module and platform surface is expect-actual and impact if wrong is medium |
-| S0-T11 | Android composition root and DI | **T2** | S | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T04, S0-T09 | medium | T2 rather than T1: isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and impact if wrong is medium |
-| S0-T12 | Compose design system: colours, typography, components | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T04 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and impact if wrong is medium |
-| S0-T13 | Navigation shell and deep-link routes | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T04, S0-T12 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and impact if wrong is medium |
-| S0-T14 | Convert the 28 localizations to Android resources | **T2** | M | single-module | minor-gaps | unit-testable | android-sdk | foundation-only: S0-T04 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and platform surface is android-sdk and impact if wrong is medium |
-| S0-T15 | Injected clock, calendar and dispatchers | **T2** | S | single-unit | fully-specified | unit-testable | expect-actual | foundation-only | medium | T2 rather than T1: platform surface is expect-actual and impact if wrong is medium |
-| S0-T16 | iOS host links the shared framework (no behavior switch) | **T4** | M | cross-cutting | minor-gaps | manual-only | expect-actual | foundation-only: S0-T03 | high | T4: the change cuts across modules and platforms |
-| S1-T01 | Time-frame enums | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T02 | Log filter and category-error enums | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T03 | Currency catalogue and fraction digits | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T04 | Amount digit entry | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T03 | medium | T2 rather than T1: it depends on other tasks and impact if wrong is medium |
-| S1-T05 | Number-pad calculator expression | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T04, S0-T02 | medium | T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium |
-| S1-T06 | USD-pivot currency converter | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T03 | medium | T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium |
-| S1-T07 | Default and recent currency | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only: S0-T10 | low | T1: meets every T1 criterion |
-| S1-T08 | Display titles for uncategorised items and templates | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T09 | Recurrence next-date math | **T2** | S | single-unit | minor-gaps | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: spec has minor-gaps and impact if wrong is medium |
-| S1-T10 | Recurring-transaction generation engine | **T4** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S1-T09, S0-T09, S12-T01 | high | T4: impact if wrong is high |
-| S1-T11 | Budget periods from anchor | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: impact if wrong is medium |
-| S1-T12 | Budget rollover carry and edits | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T11 | medium | T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium |
-| S1-T13 | Budget status thresholds and formatter | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T14 | Account icon catalogue and name-based guess | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T15 | Account naming and ordering rules | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T16 | Category validation | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T02 | low | T2 rather than T1: it depends on other tasks |
-| S1-T17 | Category colour palette and allocation | **T2** | S | single-unit | minor-gaps | unit-testable | pure-kotlin | foundation-only | low | T2 rather than T1: spec has minor-gaps |
-| S1-T18 | Suggested categories | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T19 | Search query parser | **T2** | M | single-unit | minor-gaps | unit-testable | expect-actual | foundation-only | medium | T2 rather than T1: size is M and spec has minor-gaps and platform surface is expect-actual and impact if wrong is medium |
-| S1-T20 | Quick-add template list rules | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S1-T21 | Delete-category fate | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: impact if wrong is medium |
-| S1-T22 | Transfer rules | **T4** | M | single-module | fully-specified | unit-testable | pure-kotlin | foundation-only | high | T4: impact if wrong is high |
-| S1-T23 | Account deletion | **T4** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T22 | high | T4: impact if wrong is high |
-| S2-T01 | Log totals and category breakdown | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S0-T09, S1-T06 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
-| S2-T02 | Transaction submit validation and save | **T2** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S0-T09, S1-T04 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and it depends on other tasks and impact if wrong is medium |
-| S2-T03 | Number pad | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S1-T05, S0-T12 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
-| S2-T04 | Transaction entry screen | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S2-T02, S2-T03, S1-T07 | medium | T3 rather than T2: size is L and isolation is multi-module |
-| S2-T05 | Log screen | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S2-T01, S0-T13, S1-T01, S1-T02 | medium | T3 rather than T2: size is L and isolation is multi-module |
-| S2-T06 | Search UI | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S2-T05, S1-T19 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
-| S2-T07 | Line graph | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S2-T01 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
-| S2-T08 | Share transaction as image | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S2-T05 | low | T3 rather than T2: verification is manual-only |
-| S3-T01 | Categories screen | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S1-T16, S1-T17, S1-T18, S0-T13 | medium | T3 rather than T2: size is L and isolation is multi-module |
-| S3-T02 | Delete-category dialog | **T2** | S | single-module | fully-specified | UI/snapshot-testable | android-sdk | other-tasks: S1-T21, S3-T01 | medium | T2 rather than T1: isolation is single-module and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
-| S3-T03 | Accounts screen | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S1-T14, S1-T15, S1-T23 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
-| S3-T04 | Transfers in entry and log | **T4** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S1-T22, S2-T04, S2-T05 | high | T4: impact if wrong is high |
-| S4-T01 | Budget spending query | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S0-T09, S1-T11 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
-| S4-T02 | New and edit budget screen | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S4-T01, S1-T12 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
-| S4-T03 | Budget list and detail | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S4-T01, S1-T13, S0-T13 | medium | T3 rather than T2: size is L and isolation is multi-module |
-| S5-T01 | Insights periods and aggregates | **T2** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S2-T01 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and it depends on other tasks and impact if wrong is medium |
-| S5-T02 | Projection, cash flow and recurring charges | **T2** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S5-T01 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and it depends on other tasks and impact if wrong is medium |
-| S5-T03 | Insights formatter | **T2** | S | single-unit | minor-gaps | unit-testable | expect-actual | foundation-only | low | T2 rather than T1: spec has minor-gaps and platform surface is expect-actual |
-| S5-T04 | Insights screen | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S5-T02, S5-T03, S0-T13 | medium | T3 rather than T2: size is L and isolation is multi-module |
-| S6-T01 | Exchange-rate providers: URLs, day formats, parsing | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T2 rather than T1: size is M |
-| S6-T02 | Rate lookup with date fallback | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: impact if wrong is medium |
-| S6-T03 | Rate refresh over HTTP | **T2** | M | single-module | fully-specified | unit-testable | third-party-sdk | other-tasks: S6-T01, S0-T02 | medium | T2 rather than T1: size is M and isolation is single-module and platform surface is third-party-sdk and it depends on other tasks and impact if wrong is medium |
-| S6-T04 | Rate cache file | **T2** | S | single-unit | fully-specified | unit-testable | expect-actual | other-tasks: S6-T01 | low | T2 rather than T1: platform surface is expect-actual and it depends on other tasks |
-| S6-T05 | Main-currency change plans | **T4** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S0-T09, S8-T06, S12-T01 | high | T4: impact if wrong is high |
-| S6-T06 | Currency and exchange-rate settings screens | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S6-T03, S6-T05 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
-| S7-T01 | Settings root screen | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T13 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk |
-| S7-T02 | Simple preference screens | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S7-T01, S0-T10 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
-| S7-T03 | Quick Add settings | **T2** | M | single-module | fully-specified | UI/snapshot-testable | android-sdk | other-tasks: S1-T20, S7-T01 | low | T2 rather than T1: size is M and isolation is single-module and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
-| S7-T04 | Notification schedule logic | **T2** | M | single-unit | minor-gaps | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: size is M and spec has minor-gaps and impact if wrong is medium |
-| S7-T05 | Android notification delivery | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S7-T04 | medium | T3 rather than T2: verification is manual-only |
-| S7-T06 | Erase all data | **T4** | S | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S0-T09, S7-T01 | high | T4: impact if wrong is high |
-| S7-T07 | Feature lab | **T2** | S | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S7-T01 | low | T2 rather than T1: isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
-| S8-T01 | CSV parsing and column mapping | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T2 rather than T1: size is M |
-| S8-T02 | CSV export | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T03 | low | T2 rather than T1: it depends on other tasks |
-| S8-T03 | CSV import run | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S8-T01, S0-T09, S1-T15, S1-T16 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
-| S8-T04 | Import and export screens | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S8-T02, S8-T03 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
-| S8-T05 | Backup format v1-v3 | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: size is M and impact if wrong is medium |
-| S8-T06 | Additive restore | **T4** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S8-T05, S0-T09 | high | T4: impact if wrong is high |
-| S8-T07 | Automatic backups and backups screen | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S8-T06 | medium | T3 rather than T2: verification is manual-only |
-| S9-T01 | App-lock grace period | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: impact if wrong is medium |
-| S9-T02 | Biometric lock overlay | **T4** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S9-T01, S0-T11 | high | T4: impact if wrong is high |
-| S9-T03 | App-lock settings | **T2** | S | single-module | fully-specified | UI/snapshot-testable | android-sdk | other-tasks: S9-T01, S7-T01 | medium | T2 rather than T1: isolation is single-module and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
-| S10-T00 | Choose the Android on-device model | **T4** | S | cross-cutting | needs-decision | manual-only | third-party-sdk | foundation-only: S0-T02 | high | T4: the change cuts across modules and platforms |
-| S10-T01 | Auto-categorise candidates and prompt | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S10-T02 | Auto-categorise answer handling | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S10-T01, S0-T09 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
-| S10-T03 | Auto-categorise queue | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S10-T02 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
-| S10-T04 | Android model adapter | **T4** | M | single-module | needs-decision | manual-only | third-party-sdk | other-tasks: S10-T00, S10-T02 | medium | T4: the spec needs an owner decision |
-| S10-T05 | Receipt text assembly | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
-| S10-T06 | Receipt drafts and prompt | **T2** | M | single-unit | minor-gaps | unit-testable | pure-kotlin | other-tasks: S10-T05 | medium | T2 rather than T1: size is M and spec has minor-gaps and it depends on other tasks and impact if wrong is medium |
-| S10-T07 | Receipt capture and OCR on Android | **T3** | L | multi-module | minor-gaps | manual-only | third-party-sdk | other-tasks: S10-T04, S10-T06, S2-T04 | medium | T3 rather than T2: size is L and isolation is multi-module and verification is manual-only |
-| S11-T01 | Welcome and What's New sheets | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T13, S0-T10 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk |
-| S11-T02 | Feature tips | **T2** | S | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T10 | low | T2 rather than T1: isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk |
-| S11-T03 | Support email | **T3** | S | single-unit | minor-gaps | manual-only | android-sdk | other-tasks: S7-T01 | low | T3 rather than T2: verification is manual-only |
-| S11-T05 | Glance widget foundation | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S0-T09, S1-T20, S0-T12 | medium | T3 rather than T2: verification is manual-only |
-| S11-T11 | Recent Transactions widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S2-T01 | low | T3 rather than T2: verification is manual-only |
-| S11-T12 | Insights widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S2-T01, S5-T01 | low | T3 rather than T2: verification is manual-only |
-| S11-T13 | Budget widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S4-T01, S0-T13 | low | T3 rather than T2: verification is manual-only |
-| S11-T14 | Overall Budget widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S4-T01 | low | T3 rather than T2: verification is manual-only |
-| S11-T15 | Lock-screen Budget widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S4-T01 | low | T3 rather than T2: verification is manual-only |
-| S11-T16 | New Expense widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S0-T13 | low | T3 rather than T2: verification is manual-only |
-| S11-T17 | Quick Add widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S1-T20 | low | T3 rather than T2: verification is manual-only |
-| S11-T18 | New Expense Quick Settings tile | **T3** | S | single-unit | minor-gaps | manual-only | android-sdk | foundation-only: S0-T13 | low | T3 rather than T2: verification is manual-only |
-| S11-T06 | Launcher shortcuts and deep-link intents | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T13 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk |
-| S11-T07 | Alternate app icons | **T3** | S | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S7-T01 | low | T3 rather than T2: verification is manual-only |
-| S11-T08 | Failure-summary redaction | **T4** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | high | T4: impact if wrong is high |
-| S11-T10 | Deep-link contract spec | **T4** | S | cross-cutting | needs-decision | manual-only | pure-kotlin | foundation-only: S0-T13 | medium | T4: the change cuts across modules and platforms |
-| S12-T00 | Firebase Local Emulator Suite setup | **T3** | S | single-module | minor-gaps | manual-only | third-party-sdk | foundation-only: S0-T01 | medium | T3 rather than T2: verification is manual-only |
-| S12-T01 | Firestore data model and conflict rules | **T4** | L | cross-cutting | needs-decision | manual-only | third-party-sdk | other-tasks: S0-T01, S12-T00 | high | T4: the change cuts across modules and platforms |
-| S12-T02 | Firebase Auth sign-in | **T4** | L | cross-cutting | needs-decision | manual-only | third-party-sdk | other-tasks: S12-T01 | high | T4: the change cuts across modules and platforms |
-| S12-T03 | Shared sync client | **T4** | L | cross-cutting | needs-decision | unit-testable | third-party-sdk | other-tasks: S12-T01, S12-T02 | high | T4: the change cuts across modules and platforms |
-| S12-T04 | Move iOS users from CloudKit to the backend | **T4** | L | cross-cutting | needs-decision | manual-only | third-party-sdk | other-tasks: S12-T03, S0-T16 | high | T4: the change cuts across modules and platforms |
+| ID | Slice | Title | Tier | Size | Isolation | Spec | Verify | Platform | Deps | Impact | Tier reason |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| S0-T01 | S0 | Record the three owner decisions as ADRs and update AGENTS.md | **T4** | S | cross-cutting | fully-specified | manual-only | pure-kotlin | none | medium | T4: the change cuts across modules and platforms |
+| S0-T02 | S0 | Approve the shared and Android dependency set | **T4** | M | cross-cutting | needs-decision | manual-only | third-party-sdk | foundation-only: S0-T01 | high | T4: the change cuts across modules and platforms |
+| S0-T03 | S0 | Create the Gradle build and the shared KMP module | **T4** | M | multi-module | minor-gaps | unit-testable | expect-actual | foundation-only: S0-T02 | high | T4: impact if wrong is high |
+| S0-T04 | S0 | Create the Android app module | **T4** | M | single-module | minor-gaps | manual-only | android-sdk | foundation-only: S0-T03 | high | T4: impact if wrong is high |
+| S0-T05 | S0 | Add a Gradle CI workflow | **T4** | S | cross-cutting | minor-gaps | manual-only | pure-kotlin | foundation-only: S0-T04 | medium | T4: the change cuts across modules and platforms |
+| S0-T06 | S0 | Install quality tooling | **T3** | M | multi-module | minor-gaps | unit-testable | third-party-sdk | foundation-only: S0-T05 | medium | T3 rather than T2: isolation is multi-module |
+| S0-T07 | S0 | Fixture harness for characterization data | **T3** | M | multi-module | minor-gaps | unit-testable | expect-actual | foundation-only: S0-T03 | medium | T3 rather than T2: isolation is multi-module |
+| S0-T08 | S0 | Shared domain entities matching Core Data model v7 | **T4** | M | single-module | fully-specified | unit-testable | pure-kotlin | foundation-only | high | T4: impact if wrong is high |
+| S0-T09 | S0 | Android persistence: schema and repositories | **T4** | L | multi-module | minor-gaps | unit-testable | third-party-sdk | foundation-only: S0-T02, S0-T08 | high | T4: impact if wrong is high |
+| S0-T10 | S0 | Settings store with first-launch defaults | **T2** | M | single-module | fully-specified | unit-testable | expect-actual | foundation-only: S0-T02, S0-T03 | medium | T2 rather than T1: size is M and isolation is single-module and platform surface is expect-actual and impact if wrong is medium |
+| S0-T11 | S0 | Android composition root and DI | **T2** | S | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T04, S0-T09 | medium | T2 rather than T1: isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and impact if wrong is medium |
+| S0-T12 | S0 | Compose design system: colours, typography, components | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T04 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and impact if wrong is medium |
+| S0-T13 | S0 | Navigation shell and deep-link routes | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T04, S0-T12 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and impact if wrong is medium |
+| S0-T14 | S0 | Convert the 28 localizations to Android resources | **T2** | M | single-module | minor-gaps | unit-testable | android-sdk | foundation-only: S0-T04 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and platform surface is android-sdk and impact if wrong is medium |
+| S0-T15 | S0 | Injected clock, calendar and dispatchers | **T2** | S | single-unit | fully-specified | unit-testable | expect-actual | foundation-only | medium | T2 rather than T1: platform surface is expect-actual and impact if wrong is medium |
+| S0-T16 | S0 | iOS host links the shared framework (no behavior switch) | **T4** | M | cross-cutting | minor-gaps | manual-only | expect-actual | foundation-only: S0-T03 | high | T4: the change cuts across modules and platforms |
+| S1-T01 | F3 | Time-frame enums | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T02 | F1 | Log filter and category-error enums | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T03 | F3 | Currency catalogue and fraction digits | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T04 | F3 | Amount digit entry | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T03 | medium | T2 rather than T1: it depends on other tasks and impact if wrong is medium |
+| S1-T05 | F3 | Number-pad calculator expression | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T04, S0-T02 | medium | T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium |
+| S1-T06 | F3 | USD-pivot currency converter | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T03 | medium | T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium |
+| S1-T07 | F3 | Default and recent currency | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only: S0-T10 | low | T1: meets every T1 criterion |
+| S1-T08 | F3 | Display titles for uncategorised items and templates | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T09 | F3 | Recurrence next-date math | **T2** | S | single-unit | minor-gaps | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: spec has minor-gaps and impact if wrong is medium |
+| S1-T10 | F3 | Recurring-transaction generation engine | **T4** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S1-T09, S0-T09, S12-T01 | high | T4: impact if wrong is high |
+| S1-T11 | F5 | Budget periods from anchor | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: impact if wrong is medium |
+| S1-T12 | F5 | Budget rollover carry and edits | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T11 | medium | T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium |
+| S1-T13 | F5 | Budget status thresholds and formatter | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T14 | F2 | Account icon catalogue and name-based guess | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T15 | F2 | Account naming and ordering rules | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T16 | F1 | Category validation | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T02 | low | T2 rather than T1: it depends on other tasks |
+| S1-T17 | F1 | Category colour palette and allocation | **T2** | S | single-unit | minor-gaps | unit-testable | pure-kotlin | foundation-only | low | T2 rather than T1: spec has minor-gaps |
+| S1-T18 | F1 | Suggested categories | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T19 | F3 | Search query parser | **T2** | M | single-unit | minor-gaps | unit-testable | expect-actual | foundation-only | medium | T2 rather than T1: size is M and spec has minor-gaps and platform surface is expect-actual and impact if wrong is medium |
+| S1-T20 | F4 | Quick-add template list rules | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S1-T21 | F1 | Delete-category fate | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: impact if wrong is medium |
+| S1-T22 | F2 | Transfer rules | **T4** | M | single-module | fully-specified | unit-testable | pure-kotlin | foundation-only | high | T4: impact if wrong is high |
+| S1-T23 | F2 | Account deletion | **T4** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T22 | high | T4: impact if wrong is high |
+| S2-T01 | F3 | Log totals and category breakdown | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S0-T09, S1-T06 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
+| S2-T02 | F3 | Transaction submit validation and save | **T2** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S0-T09, S1-T04 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and it depends on other tasks and impact if wrong is medium |
+| S2-T03 | F3 | Number pad | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S1-T05, S0-T12 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
+| S2-T04 | F3 | Transaction entry screen | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S2-T02, S2-T03, S1-T07 | medium | T3 rather than T2: size is L and isolation is multi-module |
+| S2-T05 | F3 | Log screen | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S2-T01, S0-T13, S1-T01, S1-T02 | medium | T3 rather than T2: size is L and isolation is multi-module |
+| S2-T06 | F3 | Search UI | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S2-T05, S1-T19 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
+| S2-T07 | F3 | Line graph | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S2-T01 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
+| S2-T08 | F3 | Share transaction as image | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S2-T05 | low | T3 rather than T2: verification is manual-only |
+| S3-T01 | F1 | Categories screen | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S1-T16, S1-T17, S1-T18, S0-T13 | medium | T3 rather than T2: size is L and isolation is multi-module |
+| S3-T02 | F1 | Delete-category dialog | **T2** | S | single-module | fully-specified | UI/snapshot-testable | android-sdk | other-tasks: S1-T21, S3-T01 | medium | T2 rather than T1: isolation is single-module and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
+| S3-T03 | F2 | Accounts screen | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S1-T14, S1-T15, S1-T23 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
+| S3-T04 | F3 | Transfers in entry and log | **T4** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S1-T22, S2-T04, S2-T05 | high | T4: impact if wrong is high |
+| S4-T01 | F5 | Budget spending query | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S0-T09, S1-T11 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
+| S4-T02 | F5 | New and edit budget screen | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S4-T01, S1-T12 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
+| S4-T03 | F5 | Budget list and detail | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S4-T01, S1-T13, S0-T13 | medium | T3 rather than T2: size is L and isolation is multi-module |
+| S5-T01 | S5 | Insights periods and aggregates | **T2** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S2-T01 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and it depends on other tasks and impact if wrong is medium |
+| S5-T02 | S5 | Projection, cash flow and recurring charges | **T2** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S5-T01 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and it depends on other tasks and impact if wrong is medium |
+| S5-T03 | S5 | Insights formatter | **T2** | S | single-unit | minor-gaps | unit-testable | expect-actual | foundation-only | low | T2 rather than T1: spec has minor-gaps and platform surface is expect-actual |
+| S5-T04 | S5 | Insights screen | **T3** | L | multi-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S5-T02, S5-T03, S0-T13 | medium | T3 rather than T2: size is L and isolation is multi-module |
+| S6-T01 | S6 | Exchange-rate providers: URLs, day formats, parsing | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T2 rather than T1: size is M |
+| S6-T02 | S6 | Rate lookup with date fallback | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: impact if wrong is medium |
+| S6-T03 | S6 | Rate refresh over HTTP | **T2** | M | single-module | fully-specified | unit-testable | third-party-sdk | other-tasks: S6-T01, S0-T02 | medium | T2 rather than T1: size is M and isolation is single-module and platform surface is third-party-sdk and it depends on other tasks and impact if wrong is medium |
+| S6-T04 | S6 | Rate cache file | **T2** | S | single-unit | fully-specified | unit-testable | expect-actual | other-tasks: S6-T01 | low | T2 rather than T1: platform surface is expect-actual and it depends on other tasks |
+| S6-T05 | S6 | Main-currency change plans | **T4** | M | single-module | minor-gaps | unit-testable | pure-kotlin | other-tasks: S0-T09, S8-T06, S12-T01 | high | T4: impact if wrong is high |
+| S6-T06 | S6 | Currency and exchange-rate settings screens | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S6-T03, S6-T05 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
+| S7-T01 | S7 | Settings root screen | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T13 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk |
+| S7-T02 | S7 | Simple preference screens | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S7-T01, S0-T10 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
+| S7-T03 | F4 | Quick Add settings | **T2** | M | single-module | fully-specified | UI/snapshot-testable | android-sdk | other-tasks: S1-T20, S7-T01 | low | T2 rather than T1: size is M and isolation is single-module and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
+| S7-T04 | S7 | Notification schedule logic | **T2** | M | single-unit | minor-gaps | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: size is M and spec has minor-gaps and impact if wrong is medium |
+| S7-T05 | S7 | Android notification delivery | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S7-T04 | medium | T3 rather than T2: verification is manual-only |
+| S7-T06 | S7 | Erase all data | **T4** | S | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S0-T09, S7-T01 | high | T4: impact if wrong is high |
+| S7-T07 | S7 | Feature lab | **T2** | S | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S7-T01 | low | T2 rather than T1: isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks |
+| S8-T01 | S8 | CSV parsing and column mapping | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T2 rather than T1: size is M |
+| S8-T02 | S8 | CSV export | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | other-tasks: S1-T03 | low | T2 rather than T1: it depends on other tasks |
+| S8-T03 | S8 | CSV import run | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S8-T01, S0-T09, S1-T15, S1-T16 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
+| S8-T04 | S8 | Import and export screens | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | other-tasks: S8-T02, S8-T03 | medium | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
+| S8-T05 | S8 | Backup format v1-v3 | **T2** | M | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: size is M and impact if wrong is medium |
+| S8-T06 | S8 | Additive restore | **T4** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S8-T05, S0-T09 | high | T4: impact if wrong is high |
+| S8-T07 | S8 | Automatic backups and backups screen | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S8-T06 | medium | T3 rather than T2: verification is manual-only |
+| S9-T01 | S9 | App-lock grace period | **T2** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | medium | T2 rather than T1: impact if wrong is medium |
+| S9-T02 | S9 | Biometric lock overlay | **T4** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S9-T01, S0-T11 | high | T4: impact if wrong is high |
+| S9-T03 | S9 | App-lock settings | **T2** | S | single-module | fully-specified | UI/snapshot-testable | android-sdk | other-tasks: S9-T01, S7-T01 | medium | T2 rather than T1: isolation is single-module and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium |
+| S10-T00 | S10 | Choose the Android on-device model | **T4** | S | cross-cutting | needs-decision | manual-only | third-party-sdk | foundation-only: S0-T02 | high | T4: the change cuts across modules and platforms |
+| S10-T01 | S10 | Auto-categorise candidates and prompt | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S10-T02 | S10 | Auto-categorise answer handling | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S10-T01, S0-T09 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
+| S10-T03 | S10 | Auto-categorise queue | **T2** | M | single-module | fully-specified | unit-testable | pure-kotlin | other-tasks: S10-T02 | medium | T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium |
+| S10-T04 | S10 | Android model adapter | **T4** | M | single-module | needs-decision | manual-only | third-party-sdk | other-tasks: S10-T00, S10-T02 | medium | T4: the spec needs an owner decision |
+| S10-T05 | S10 | Receipt text assembly | **T1** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | low | T1: meets every T1 criterion |
+| S10-T06 | S10 | Receipt drafts and prompt | **T2** | M | single-unit | minor-gaps | unit-testable | pure-kotlin | other-tasks: S10-T05 | medium | T2 rather than T1: size is M and spec has minor-gaps and it depends on other tasks and impact if wrong is medium |
+| S10-T07 | S10 | Receipt capture and OCR on Android | **T3** | L | multi-module | minor-gaps | manual-only | third-party-sdk | other-tasks: S10-T04, S10-T06, S2-T04 | medium | T3 rather than T2: size is L and isolation is multi-module and verification is manual-only |
+| S11-T01 | S11 | Welcome and What's New sheets | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T13, S0-T10 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk |
+| S11-T02 | S11 | Feature tips | **T2** | S | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T10 | low | T2 rather than T1: isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk |
+| S11-T03 | S11 | Support email | **T3** | S | single-unit | minor-gaps | manual-only | android-sdk | other-tasks: S7-T01 | low | T3 rather than T2: verification is manual-only |
+| S11-T05 | S11 | Glance widget foundation | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S0-T09, S1-T20, S0-T12 | medium | T3 rather than T2: verification is manual-only |
+| S11-T11 | S11 | Recent Transactions widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S2-T01 | low | T3 rather than T2: verification is manual-only |
+| S11-T12 | S11 | Insights widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S2-T01, S5-T01 | low | T3 rather than T2: verification is manual-only |
+| S11-T13 | S11 | Budget widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S4-T01, S0-T13 | low | T3 rather than T2: verification is manual-only |
+| S11-T14 | S11 | Overall Budget widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S4-T01 | low | T3 rather than T2: verification is manual-only |
+| S11-T15 | S11 | Lock-screen Budget widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S4-T01 | low | T3 rather than T2: verification is manual-only |
+| S11-T16 | S11 | New Expense widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S0-T13 | low | T3 rather than T2: verification is manual-only |
+| S11-T17 | S11 | Quick Add widget | **T3** | M | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S11-T05, S1-T20 | low | T3 rather than T2: verification is manual-only |
+| S11-T18 | S11 | New Expense Quick Settings tile | **T3** | S | single-unit | minor-gaps | manual-only | android-sdk | foundation-only: S0-T13 | low | T3 rather than T2: verification is manual-only |
+| S11-T06 | S11 | Launcher shortcuts and deep-link intents | **T2** | M | single-module | minor-gaps | UI/snapshot-testable | android-sdk | foundation-only: S0-T13 | low | T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk |
+| S11-T07 | S11 | Alternate app icons | **T3** | S | single-module | minor-gaps | manual-only | android-sdk | other-tasks: S7-T01 | low | T3 rather than T2: verification is manual-only |
+| S11-T08 | S11 | Failure-summary redaction | **T4** | S | single-unit | fully-specified | unit-testable | pure-kotlin | foundation-only | high | T4: impact if wrong is high |
+| S11-T10 | S11 | Deep-link contract spec | **T4** | S | cross-cutting | needs-decision | manual-only | pure-kotlin | foundation-only: S0-T13 | medium | T4: the change cuts across modules and platforms |
+| S12-T00 | S12 | Firebase Local Emulator Suite setup | **T3** | S | single-module | minor-gaps | manual-only | third-party-sdk | foundation-only: S0-T01 | medium | T3 rather than T2: verification is manual-only |
+| S12-T01 | S12 | Firestore data model and conflict rules | **T4** | L | cross-cutting | needs-decision | manual-only | third-party-sdk | other-tasks: S0-T01, S12-T00 | high | T4: the change cuts across modules and platforms |
+| S12-T02 | S12 | Firebase Auth sign-in | **T4** | L | cross-cutting | needs-decision | manual-only | third-party-sdk | other-tasks: S12-T01 | high | T4: the change cuts across modules and platforms |
+| S12-T03 | S12 | Shared sync client | **T4** | L | cross-cutting | needs-decision | unit-testable | third-party-sdk | other-tasks: S12-T01, S12-T02 | high | T4: the change cuts across modules and platforms |
+| S12-T04 | S12 | Move iOS users from CloudKit to the backend | **T4** | L | cross-cutting | needs-decision | manual-only | third-party-sdk | other-tasks: S12-T03, S0-T16 | high | T4: the change cuts across modules and platforms |
 
-### Good first tasks (easiest first; all depend only on Slice 0 and not on each other)
+### Feature slices (ADR 0014)
 
-Every pick needs S0-T03 (shared module) and S0-T07 (fixture harness) merged first.
+Each slice ports one feature through every layer and meets the slice definition of done before the next starts. F1 is the pilot; its retrospective can change the order below.
 
-| # | Task | Tier | Why it is a good first task |
-|---|---|---|---|
-| 1 | S1-T01 Time-frame enums | T1 | Three enums with fixed raw values; nothing else to learn. |
-| 2 | S1-T02 Log filter and category-error enums | T1 | Two small enums; icon names stay strings. |
-| 3 | S1-T18 Suggested categories | T1 | Static lists copied from one Swift file. |
-| 4 | S1-T08 Display titles for uncategorised items and templates | T1 | One fallback rule with a native test. |
-| 5 | S1-T03 Currency catalogue and fraction digits | T1 | Static catalogue plus digits, with two native tests. |
-| 6 | S1-T14 Account icon catalogue and name-based guess | T1 | Icon list and name matching, three native tests. |
-| 7 | S1-T15 Account naming and ordering rules | T1 | Pure list rules, three native tests. |
-| 8 | S1-T13 Budget status thresholds and formatter | T1 | Threshold logic with fixed constants. |
-| 9 | S1-T07 Default and recent currency | T1 | One recents-first rule with a native test. |
-| 10 | S10-T05 Receipt text assembly | T1 | Text joining with four native tests; OCR stays out of scope. Ships only after S10-T00 picks a model. |
-| 11 | S10-T01 Auto-categorise candidates and prompt | T1 | Prompt building with five native tests; no model needed. Ships only after S10-T00 picks a model. |
-| 12 | S1-T20 Quick-add template list rules | T1 | In-memory list rules, six native tests. |
-| 13 | S6-T02 Rate lookup with date fallback | T2 | Date-fallback lookup with one thorough native test (T2: medium impact). |
-| 14 | S1-T11 Budget periods from anchor | T2 | Period counting with two native tests (T2: medium impact). |
-| 15 | S9-T01 App-lock grace period | T2 | State machine on an injected clock, five native tests (T2: medium impact). |
-| 16 | S1-T09 Recurrence next-date math | T2 | Date math; needs a short spec first (T2: minor gaps). |
-| 17 | S8-T01 CSV parsing and column mapping | T2 | Self-contained parser with four native tests (T2: size M). |
+| Slice | Feature | Tasks, in order |
+|---|---|---|
+| F1 | Categories (pilot) | S1-T02, S1-T16, S1-T17, S1-T18, S1-T21, S3-T01, S3-T02 |
+| F2 | Accounts | S1-T14, S1-T15, S1-T22, S1-T23, S3-T03 |
+| F3 | Transactions and Log | S1-T01, S1-T03, S1-T04, S1-T05, S1-T06, S1-T07, S1-T08, S1-T09, S1-T10, S1-T19, S2-T01, S2-T02, S2-T03, S2-T04, S2-T05, S2-T06, S2-T07, S2-T08, S3-T04 |
+| F4 | Quick Add | S1-T20, S7-T03 |
+| F5 | Budgets | S1-T11, S1-T12, S1-T13, S4-T01, S4-T02, S4-T03 |
 <!-- END:TASKS -->
 
 ## All tasks (YAML)
@@ -652,7 +648,7 @@ tasks:
     tier: "T4"
     tier_reason: "T4: the change cuts across modules and platforms"
   - id: S1-T01
-    slice: "S1"
+    slice: "F3"
     title: "Time-frame enums"
     description: "Port TimeFrame, BudgetTimeFrame, ChartTimeFrame with their stored raw values."
     ios_reference: "app/dime/Models/TimeFrame.swift; BudgetTimeFrame.swift; ChartTimeFrame.swift"
@@ -678,7 +674,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T02
-    slice: "S1"
+    slice: "F1"
     title: "Log filter and category-error enums"
     description: "Port FilterType and CategoryCreationErrors (icon names as string ids)."
     ios_reference: "app/dime/Models/FilterType.swift; app/dime/Models/CategoryCreationErrors.swift"
@@ -702,7 +698,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T03
-    slice: "S1"
+    slice: "F3"
     title: "Currency catalogue and fraction digits"
     description: "Port the 180 currency codes, knownCode and CurrencyDigits."
     ios_reference: "app/dime/Models/Currency.swift; app/dime/Data/CurrencyPreferences.swift (CurrencyDigits)"
@@ -729,7 +725,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T04
-    slice: "S1"
+    slice: "F3"
     title: "Amount digit entry"
     description: "Port AmountEntry (typing digits into an amount respecting currency decimals)."
     ios_reference: "app/dime/Data/CurrencyPreferences.swift (AmountEntry)"
@@ -757,7 +753,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: it depends on other tasks and impact if wrong is medium"
   - id: S1-T05
-    slice: "S1"
+    slice: "F3"
     title: "Number-pad calculator expression"
     description: "Port CalculatorExpression (operators, precedence, single rounding, equals)."
     ios_reference: "app/dime/Data/CurrencyPreferences.swift (CalculatorExpression)"
@@ -791,7 +787,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium"
   - id: S1-T06
-    slice: "S1"
+    slice: "F3"
     title: "USD-pivot currency converter"
     description: "Port CurrencyConverter with sequential summation, exclusion counting and report merging."
     ios_reference: "app/dime/Data/CurrencyConverter.swift"
@@ -823,7 +819,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium"
   - id: S1-T07
-    slice: "S1"
+    slice: "F3"
     title: "Default and recent currency"
     description: "Port last-used/main default and the recent-currencies list over the settings interface."
     ios_reference: "app/dime/Data/CurrencyPreferences.swift"
@@ -848,7 +844,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T08
-    slice: "S1"
+    slice: "F3"
     title: "Display titles for uncategorised items and templates"
     description: "Port the Uncategorised fallback and template display-title rule."
     ios_reference: "app/dime/Data/Helper.swift"
@@ -871,7 +867,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T09
-    slice: "S1"
+    slice: "F3"
     title: "Recurrence next-date math"
     description: "Port recurrence date computation for recurring types 1/2/3."
     ios_reference: "app/dime/Data/Helper.swift (recurrence dates)"
@@ -896,7 +892,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: spec has minor-gaps and impact if wrong is medium"
   - id: S1-T10
-    slice: "S1"
+    slice: "F3"
     title: "Recurring-transaction generation engine"
     description: "Port head-pattern generation, transfer-leg skipping and the generation gate."
     ios_reference: "app/dime/Data/DataController.swift (recurring); RecurringGenerationGate"
@@ -924,7 +920,7 @@ tasks:
     tier: "T4"
     tier_reason: "T4: impact if wrong is high"
   - id: S1-T11
-    slice: "S1"
+    slice: "F5"
     title: "Budget periods from anchor"
     description: "Port BudgetPeriod period counting and budget endDate."
     ios_reference: "app/dime/Views/BudgetModel.swift; app/dime/Data/Helper.swift"
@@ -948,7 +944,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: impact if wrong is medium"
   - id: S1-T12
-    slice: "S1"
+    slice: "F5"
     title: "Budget rollover carry and edits"
     description: "Port carry = balance + periods x amount - spent, snapshot spend, edit changes and applying them."
     ios_reference: "app/dime/Data/Helper.swift (RolloverBudget, BudgetRollover, RolloverChange)"
@@ -976,7 +972,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and it depends on other tasks and impact if wrong is medium"
   - id: S1-T13
-    slice: "S1"
+    slice: "F5"
     title: "Budget status thresholds and formatter"
     description: "Port BudgetStatus (near-limit 0.8, minimum elapsed 0.02) and BudgetFormatter."
     ios_reference: "app/dime/Views/BudgetModel.swift"
@@ -1001,7 +997,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T14
-    slice: "S1"
+    slice: "F2"
     title: "Account icon catalogue and name-based guess"
     description: "Port the icon list (string ids) and icon guessing from account names."
     ios_reference: "app/dime/Data/Accounts.swift"
@@ -1026,7 +1022,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T15
-    slice: "S1"
+    slice: "F2"
     title: "Account naming and ordering rules"
     description: "Port unique names including Main, new accounts last, Main first, stable scope storage."
     ios_reference: "app/dime/Data/Accounts.swift"
@@ -1051,7 +1047,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T16
-    slice: "S1"
+    slice: "F1"
     title: "Category validation"
     description: "Port category name/emoji validation and duplicate check."
     ios_reference: "app/dime/Views/CategoryView.swift; app/dime/Utilities/StringExtension.swift; app/dime/Models/CategoryCreationErrors.swift"
@@ -1077,7 +1073,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: it depends on other tasks"
   - id: S1-T17
-    slice: "S1"
+    slice: "F1"
     title: "Category colour palette and allocation"
     description: "Port palette, legacy colour migration map and nextExpenseColour."
     ios_reference: "app/dime/Utilities/Color.swift; app/dime/Views/CategoryView.swift:618,1756"
@@ -1103,7 +1099,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: spec has minor-gaps"
   - id: S1-T18
-    slice: "S1"
+    slice: "F1"
     title: "Suggested categories"
     description: "Port the 12 expense and 6 income suggested categories as string keys plus emoji."
     ios_reference: "app/dime/Models/PowerCategory.swift"
@@ -1125,7 +1121,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T19
-    slice: "S1"
+    slice: "F3"
     title: "Search query parser"
     description: "Port TransactionSearchQuery including localized month and weekday names."
     ios_reference: "app/dime/Utilities/TransactionSearchQuery.swift"
@@ -1150,7 +1146,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and spec has minor-gaps and platform surface is expect-actual and impact if wrong is medium"
   - id: S1-T20
-    slice: "S1"
+    slice: "F4"
     title: "Quick-add template list rules"
     description: "Port template limit 4, renumbering, copy-from-transaction and logging a template."
     ios_reference: "app/dime/Data/Helper.swift; app/dime/Data/DataController.swift (templates)"
@@ -1178,7 +1174,7 @@ tasks:
     tier: "T1"
     tier_reason: "T1: meets every T1 criterion"
   - id: S1-T21
-    slice: "S1"
+    slice: "F1"
     title: "Delete-category fate"
     description: "Port move-to-category, move-to-none and delete-with-category over the repository."
     ios_reference: "app/dime/Data/Helper.swift (DeleteCategoryFate)"
@@ -1203,7 +1199,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: impact if wrong is medium"
   - id: S1-T22
-    slice: "S1"
+    slice: "F2"
     title: "Transfer rules"
     description: "Port two-leg transfers, single listing, paired deletion, editing into/out of transfers."
     ios_reference: "app/dime/Data/Accounts.swift"
@@ -1233,7 +1229,7 @@ tasks:
     tier: "T4"
     tier_reason: "T4: impact if wrong is high"
   - id: S1-T23
-    slice: "S1"
+    slice: "F2"
     title: "Account deletion"
     description: "Port moving everything to Main, transfer removal, last-used fallback."
     ios_reference: "app/dime/Data/Accounts.swift"
@@ -1261,7 +1257,7 @@ tasks:
     tier: "T4"
     tier_reason: "T4: impact if wrong is high"
   - id: S2-T01
-    slice: "S2"
+    slice: "F3"
     title: "Log totals and category breakdown"
     description: "Repository queries for totals per time frame and breakdown including Uncategorised, summed in iOS order."
     ios_reference: "app/dime/Data/DataController.swift (log totals, line graphs)"
@@ -1288,7 +1284,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium"
   - id: S2-T02
-    slice: "S2"
+    slice: "F3"
     title: "Transaction submit validation and save"
     description: "Extract TransactionView.submit() rules into a shared use case."
     ios_reference: "app/dime/Views/TransactionView.swift (submit)"
@@ -1315,7 +1311,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and it depends on other tasks and impact if wrong is medium"
   - id: S2-T03
-    slice: "S2"
+    slice: "F3"
     title: "Number pad"
     description: "Compose number pad with digit and calculator modes (numberEntryType)."
     ios_reference: "app/dime/Components/Transactions/NumberPad.swift; app/dime/Views/Settings/Settings Subviews/SettingsNumberEntryView.swift"
@@ -1338,7 +1334,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks"
   - id: S2-T04
-    slice: "S2"
+    slice: "F3"
     title: "Transaction entry screen"
     description: "Full new/edit transaction flow: category, currency, account, date, recurrence, note."
     ios_reference: "app/dime/Views/TransactionView.swift; app/dime/Components/Transactions/*"
@@ -1364,7 +1360,7 @@ tasks:
     tier: "T3"
     tier_reason: "T3 rather than T2: size is L and isolation is multi-module"
   - id: S2-T05
-    slice: "S2"
+    slice: "F3"
     title: "Log screen"
     description: "Day-grouped list, filters, totals header, upcoming section."
     ios_reference: "app/dime/Views/LogView.swift"
@@ -1389,7 +1385,7 @@ tasks:
     tier: "T3"
     tier_reason: "T3 rather than T2: size is L and isolation is multi-module"
   - id: S2-T06
-    slice: "S2"
+    slice: "F3"
     title: "Search UI"
     description: "Pull-to-search and results using the shared parser."
     ios_reference: "app/dime/Utilities/PullToSearch.swift; app/dime/Views/LogView.swift"
@@ -1411,7 +1407,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks"
   - id: S2-T07
-    slice: "S2"
+    slice: "F3"
     title: "Line graph"
     description: "Spending line graph per chart time frame."
     ios_reference: "app/dime/Views/LineGraph.swift"
@@ -1434,7 +1430,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks"
   - id: S2-T08
-    slice: "S2"
+    slice: "F3"
     title: "Share transaction as image"
     description: "Render a transaction card and save or share it."
     ios_reference: "app/dime/Views/SingleTransactionPhotoView.swift"
@@ -1456,7 +1452,7 @@ tasks:
     tier: "T3"
     tier_reason: "T3 rather than T2: verification is manual-only"
   - id: S3-T01
-    slice: "S3"
+    slice: "F1"
     title: "Categories screen"
     description: "List, create, edit, reorder, suggestions."
     ios_reference: "app/dime/Views/CategoryView.swift"
@@ -1481,7 +1477,7 @@ tasks:
     tier: "T3"
     tier_reason: "T3 rather than T2: size is L and isolation is multi-module"
   - id: S3-T02
-    slice: "S3"
+    slice: "F1"
     title: "Delete-category dialog"
     description: "Choose the fate of transactions when deleting a category."
     ios_reference: "app/dime/Views/CategoryView.swift"
@@ -1504,7 +1500,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: isolation is single-module and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium"
   - id: S3-T03
-    slice: "S3"
+    slice: "F2"
     title: "Accounts screen"
     description: "List, create, rename, pick icon, delete."
     ios_reference: "app/dime/Views/AccountsView.swift"
@@ -1528,7 +1524,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium"
   - id: S3-T04
-    slice: "S3"
+    slice: "F3"
     title: "Transfers in entry and log"
     description: "Create, edit and show transfers in the UI."
     ios_reference: "app/dime/Views/TransactionView.swift; app/dime/Views/LogView.swift"
@@ -1556,7 +1552,7 @@ tasks:
     tier: "T4"
     tier_reason: "T4: impact if wrong is high"
   - id: S4-T01
-    slice: "S4"
+    slice: "F5"
     title: "Budget spending query"
     description: "Shared spending predicate with account scope."
     ios_reference: "app/dime/Views/BudgetModel.swift (predicate)"
@@ -1582,7 +1578,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and it depends on other tasks and impact if wrong is medium"
   - id: S4-T02
-    slice: "S4"
+    slice: "F5"
     title: "New and edit budget screen"
     description: "Types 1-4, start date, rollover toggle and notices."
     ios_reference: "app/dime/Views/NewBudgetView.swift"
@@ -1606,7 +1602,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks and impact if wrong is medium"
   - id: S4-T03
-    slice: "S4"
+    slice: "F5"
     title: "Budget list and detail"
     description: "Meters, tiles, reachability, averages and forecast."
     ios_reference: "app/dime/Views/BudgetView.swift; app/dime/Views/BudgetModel.swift"
@@ -1930,7 +1926,7 @@ tasks:
     tier: "T2"
     tier_reason: "T2 rather than T1: size is M and isolation is single-module and spec has minor-gaps and verification is UI/snapshot-testable and platform surface is android-sdk and it depends on other tasks"
   - id: S7-T03
-    slice: "S7"
+    slice: "F4"
     title: "Quick Add settings"
     description: "Manage up to four templates."
     ios_reference: "app/dime/Views/Settings/Settings Subviews/SettingsQuickAddView.swift"
@@ -3086,11 +3082,15 @@ tasks:
    - Sign-in is accepted; business rules are not under review.
    - Nothing is published to any store. iOS-side sync work is ISSUE-10.
 10. **Sentry for Android is deferred.** Project and DSN handling are ISSUE-02. The pure redaction rules (S11-T08) stay in the plan.
+11. **Port by vertical feature slice (2026-12-15).** One feature goes through every layer, with integration
+    tests between them, before the next starts. Categories is the pilot (F1) because it is a root entity
+    that can be tested on its own. The architecture and the slice definition of done are in ADR 0014.
 
 ## Open questions for the owner (from the review, not decided)
 
 1. Should high impact always force T4, even for pure, fully tested Kotlin? Today it does (for example S1-T22 transfers, S8-T06 restore).
-2. Should Slice 0 be split into S0a (build, shared module, CI, fixtures, iOS linking) and S0b (persistence, settings, DI, design system, navigation), so S1 can start after S0a?
+2. ~~Should Slice 0 be split into S0a and S0b, so S1 can start after S0a?~~ Superseded by owner decision 11:
+   S0 is done (S0-T16 deferred) and S1 dissolved into the feature slices.
 3. Should the Firestore data-model choices (document IDs, delete handling, timestamps) be made before S0-T08 and S0-T09, so the local schema doesn't have to change when sync lands?
 4. Android tablets: the iOS app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`, `project.pbxproj:2037`). Should Android support tablets and large screens?
 5. Money representation: keep `Double` (matches iOS bit for bit, as `MoneySummingEquivalenceTests` requires) or move to a decimal type (needs a library, and the iOS fixtures would no longer match exactly)?
