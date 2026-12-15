@@ -4,4 +4,13 @@
     <string name="tab_log" translatable="false">Log</string>
     <string name="add_new_transaction" translatable="false">Add New Transaction</string>
     <string name="tab_accessibility_label" translatable="false">%s tab</string>
+    <string name="duplicate_emoji" translatable="false">Duplicate Emoji</string>
+    <string name="hide_suggestions" translatable="false">Hide Suggestions</string>
+    <string name="show_suggestions" translatable="false">Show Suggestions</string>
+    <string name="added_s" translatable="false">Added %s</string>
+    <string name="edited_s" translatable="false">Edited %s</string>
+    <string name="add_category_accessibility_label" translatable="false">Add</string>
+    <!-- Android only: reordering uses buttons instead of drag and drop (docs/specs/categories.md). -->
+    <string name="move_up" translatable="false">Move %s up</string>
+    <string name="move_down" translatable="false">Move %s down</string>
 </resources>
