@@ -37,7 +37,8 @@ Layers follow `.cursor/rules/architecture-konsist.mdc` (data, optional domain, U
 ## Consequences
 
 - `ArchitectureTest` gains the domain and UI layers: data depends on model only, domain on data and model,
-  UI on domain, data, model, design system and navigation; nothing depends on UI.
+  UI on domain, data, model and design system. Only navigation depends on UI, because it hosts the feature
+  screens.
 - Generic CRUD stays in `EntityRepository<T>`; a feature adds methods to its own repository interface when
   it needs a query or an atomic write. The pilot measures whether this is enough.
 - ASSUMPTION (confidence M): iOS will not call shared state holders during this migration. Risk if wrong:
