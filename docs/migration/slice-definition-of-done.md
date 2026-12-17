@@ -16,6 +16,9 @@ Copy this checklist into the slice's PR series. It comes from the F1 Categories 
 
 - [ ] Feature queries and atomic writes are added to the feature's repository interface, not to
       `EntityRepository<T>`.
+- [ ] Slice 0 models, Room entities and repositories are provisional until their feature's slice lands:
+      that slice owns them and may reshape them, and no new code from another feature uses them before it
+      (the Slice 0 `BudgetFinder` deep-link lookup is the one existing use).
 - [ ] Tests run against a real in-memory Room database on both KMP targets.
 - [ ] Every fake that implements the interface (for example in `DimeNavigatorTest`) is updated.
 
