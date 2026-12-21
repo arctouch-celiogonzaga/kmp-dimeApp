@@ -43,7 +43,16 @@ class DimeNavigatorTest {
     private class InMemoryCategories(
         vararg items: Category,
     ) : InMemoryRepository<Category>(Category::id, *items),
-        CategoryRepository
+        CategoryRepository {
+        override suspend fun saveAll(items: List<Category>) = items.forEach { save(it) }
+
+        override suspend fun transactionCount(id: String): Int = 0
+
+        override suspend fun moveEntriesAndDelete(
+            id: String,
+            targetId: String?,
+        ) = delete(id)
+    }
 
     private val food = Category(id = "c-food", name = "Food")
     private val rent = Category(id = "c-rent", name = "Rent")
