@@ -1,0 +1,16 @@
+{
+  "description": "Harness self-check: proves fixtures load on every target. Not a characterization case.",
+  "context": {
+    "timeZone": "America/Sao_Paulo",
+    "locale": "en_US",
+    "firstWeekday": 1,
+    "now": "2026-12-16T18:30:00Z"
+  },
+  "input": {
+    "amounts": [0.1, 0.2]
+  },
+  "expected": {
+    "raw": "0x3fd3333333333334",
+    "formatted": "0.30"
+  }
+}

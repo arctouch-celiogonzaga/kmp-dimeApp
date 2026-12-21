@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name" translatable="false">Dime</string>
+    <!-- iOS shows these keys untranslated: they are not in app/Localizations. -->
+    <string name="tab_log" translatable="false">Log</string>
+    <string name="add_new_transaction" translatable="false">Add New Transaction</string>
+    <string name="tab_accessibility_label" translatable="false">%s tab</string>
+</resources>
