@@ -9,6 +9,7 @@ class AppModuleTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun everyDefinitionCanBeResolved() {
-        appModule.verify(extraTypes = listOf(Context::class))
+        // Function0 is the id generator the category use cases receive inline, not from the graph.
+        appModule.verify(extraTypes = listOf(Context::class, Function0::class))
     }
 }
