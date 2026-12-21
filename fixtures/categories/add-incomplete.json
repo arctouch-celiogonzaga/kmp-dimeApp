@@ -1,0 +1,35 @@
+{
+  "context" : {
+
+  },
+  "description" : "Neither a name nor an emoji is incomplete",
+  "expected" : {
+    "error" : "incomplete",
+    "order" : 0
+  },
+  "input" : {
+    "emoji" : "",
+    "existing" : [
+      {
+        "emoji" : "🍜",
+        "income" : false,
+        "name" : "Food",
+        "order" : 0
+      },
+      {
+        "emoji" : "🚇",
+        "income" : false,
+        "name" : "Transport",
+        "order" : 1
+      },
+      {
+        "emoji" : "💼",
+        "income" : true,
+        "name" : "Salary",
+        "order" : 2
+      }
+    ],
+    "income" : false,
+    "name" : ""
+  }
+}

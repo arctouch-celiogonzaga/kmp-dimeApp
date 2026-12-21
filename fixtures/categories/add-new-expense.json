@@ -1,0 +1,35 @@
+{
+  "context" : {
+
+  },
+  "description" : "A new expense category goes after the last expense category",
+  "expected" : {
+    "error" : "none",
+    "order" : 2
+  },
+  "input" : {
+    "emoji" : "☕️",
+    "existing" : [
+      {
+        "emoji" : "🍜",
+        "income" : false,
+        "name" : "Food",
+        "order" : 0
+      },
+      {
+        "emoji" : "🚇",
+        "income" : false,
+        "name" : "Transport",
+        "order" : 1
+      },
+      {
+        "emoji" : "💼",
+        "income" : true,
+        "name" : "Salary",
+        "order" : 2
+      }
+    ],
+    "income" : false,
+    "name" : "Coffee"
+  }
+}

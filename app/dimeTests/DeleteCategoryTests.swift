@@ -47,6 +47,14 @@ final class DeleteCategoryTests: XCTestCase {
         XCTAssertEqual(second.category, keeper)
         XCTAssertEqual(template.category, keeper)
         XCTAssertEqual(keeper.transactionCount, 2)
+
+        try export(
+            file: "delete-move-to-another",
+            description: "Moving to another category keeps the transactions and templates in that category",
+            fate: ["move": "Keeper"],
+            transactions: [("first", "Doomed", first), ("second", "Doomed", second)],
+            templates: [("template", "Doomed", template)]
+        )
     }
 
     func testMovingToNoCategoryLeavesTransactionsUncategorised() throws {
@@ -60,6 +68,14 @@ final class DeleteCategoryTests: XCTestCase {
         XCTAssertNil(transaction.category)
         XCTAssertNotNil(template.managedObjectContext)
         XCTAssertNil(template.category)
+
+        try export(
+            file: "delete-move-to-none",
+            description: "Moving to no category leaves the transactions and templates uncategorised",
+            fate: ["move": NSNull()],
+            transactions: [("transaction", "Doomed", transaction)],
+            templates: [("template", "Doomed", template)]
+        )
     }
 
     func testDeletingRemovesTransactionsAndTemplatesWithTheCategory() throws {
@@ -74,9 +90,46 @@ final class DeleteCategoryTests: XCTestCase {
         XCTAssertNil(template.managedObjectContext)
         XCTAssertNotNil(elsewhere.managedObjectContext)
         XCTAssertEqual(elsewhere.category, keeper)
+
+        try export(
+            file: "delete-with-entries",
+            description: "Deleting removes the category's transactions and templates and keeps other categories' entries",
+            fate: ["delete": true],
+            transactions: [("transaction", "Doomed", transaction), ("elsewhere", "Keeper", elsewhere)],
+            templates: [("template", "Doomed", template)]
+        )
     }
 
     // MARK: Helpers
+
+    /// Writes the case as a fixture (only when DIME_EXPORT_FIXTURES is set). Entries are named by label;
+    /// `expected` lists the ones that survive, each with the name of its category or null.
+    private func export(file: String, description: String, fate: [String: Any],
+                        transactions: [(label: String, category: String, object: Transaction)],
+                        templates: [(label: String, category: String, object: TemplateTransaction)]) throws {
+        func survivors(_ entries: [(label: String, category: String?)]) -> [[String: Any]] {
+            entries.map { ["label": $0.label, "category": $0.category ?? NSNull()] }
+        }
+        let keptTransactions = transactions.filter { $0.object.managedObjectContext != nil && !$0.object.isDeleted }
+        let keptTemplates = templates.filter { $0.object.managedObjectContext != nil && !$0.object.isDeleted }
+        try FixtureExporter.write(
+            area: "categories",
+            file: file,
+            description: description,
+            input: [
+                "categories": ["Doomed", "Keeper"],
+                "delete": "Doomed",
+                "fate": fate,
+                "transactions": transactions.map { ["label": $0.label, "category": $0.category] },
+                "templates": templates.map { ["label": $0.label, "category": $0.category] }
+            ],
+            expected: [
+                "categories": [doomed, keeper].filter { $0.managedObjectContext != nil && !$0.isDeleted }.map(\.wrappedName),
+                "transactions": survivors(keptTransactions.map { ($0.label, $0.object.category?.wrappedName) }),
+                "templates": survivors(keptTemplates.map { ($0.label, $0.object.category?.wrappedName) })
+            ]
+        )
+    }
 
     private func makeCategory(_ name: String) -> dime.Category {
         let category = Category(context: context)
