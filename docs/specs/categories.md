@@ -31,7 +31,8 @@ Sources read: `app/dime/Views/CategoryView.swift`, `app/dime/Models/PowerCategor
 4. The section header reads "Expense Categories" or "Income Categories" and offers Reorder/Done only when the
    kind has more than one category (`CategoryView.swift:135,151`).
 5. With no categories, an empty state reads `no_expense_categories` or `no_income_categories`
-   (`CategoryView.swift:170-172,210-214`).
+   (`CategoryView.swift:170-172,210-214`). It shows only while suggestions are shown; with suggestions
+   hidden and no categories the section is blank (`CategoryView.swift:211`).
 6. Display fallbacks: a missing emoji shows `😄️`, a missing name shows empty, a missing colour is `#FFFFFF`
    (`Helper.swift:143-153`).
 
