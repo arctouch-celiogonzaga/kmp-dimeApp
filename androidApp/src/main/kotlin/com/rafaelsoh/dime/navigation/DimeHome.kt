@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.designsystem.DimeTextStyle
 import com.rafaelsoh.dime.designsystem.DimeTheme
+import com.rafaelsoh.dime.ui.category.CategoriesScreen
+import com.rafaelsoh.dime.ui.settings.SettingsScreen
+import org.koin.compose.viewmodel.koinViewModel
 
 /** `HomeView.swift`: the four tabs under `CustomTabBar.swift`. Tab contents are placeholders until their slices. */
 @Composable
@@ -47,6 +50,7 @@ fun DimeHome(navigator: DimeNavigator, modifier: Modifier = Modifier) {
             when (navigator.currentTab) {
                 DimeTab.Log -> LogPlaceholder(navigator)
                 DimeTab.Budget -> BudgetPlaceholder(navigator)
+                DimeTab.Settings -> SettingsScreen(onOpenCategories = navigator::openCategories)
                 else -> TabPlaceholder(navigator.currentTab)
             }
         }
@@ -56,6 +60,9 @@ fun DimeHome(navigator: DimeNavigator, modifier: Modifier = Modifier) {
             onAdd = navigator::openNewTransaction,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+        if (navigator.showsCategories) {
+            CategoriesScreen(viewModel = koinViewModel(), onBack = navigator::closeCategories)
+        }
     }
     if (navigator.showsNewTransaction) {
         NewTransactionPlaceholder(onDismiss = navigator::dismissNewTransaction)
